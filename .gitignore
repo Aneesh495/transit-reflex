@@ -1,0 +1,17 @@
+# Build artifacts
+/target/
+/web/node_modules/
+/web/dist/
+**/*.rs.bk
+
+# Runtime outputs and temporary evidence staging
+/artifacts/
+/runs/
+/tmp/
+*.log
+*.profraw
+*.profdata
+
+# OS metadata
+.DS_Store
+Thumbs.db
