@@ -1,0 +1,165 @@
+use tr_math::{Aabb3, Vec3};
+use tr_world::{
+    step_world, Action, CoinPlacementKind, DifficultyStratum, FluxCoin, Lane, Obstacle,
+    ObstacleKind, OneWayFork, Posture, SurfaceKind, SurfaceSegment, ThemeVariant, WorldCheckpoint,
+    WorldConfig, WorldState,
+};
+
+#[test]
+fn jump_clears_low_hurdle_while_standing_collides() {
+    let cfg = WorldConfig::default();
+    let mut w_idle = WorldState::new(1, DifficultyStratum::Standard, ThemeVariant::MagRailSector9, cfg.clone());
+    let mut w_jump = WorldState::new(1, DifficultyStratum::Standard, ThemeVariant::MagRailSector9, cfg);
+
+    let hurdle = Obstacle {
+        id: 1,
+        kind: ObstacleKind::LowHurdle,
+        lane: Lane::CENTER,
+        bounds: Aabb3::new(Vec3::new(-0.9, 0.0, 6.0), Vec3::new(0.9, 1.05, 6.6)),
+        velocity: Vec3::ZERO,
+        active: true,
+        pattern_tag: 0,
+    };
+    w_idle.obstacles.push(hurdle.clone());
+    w_jump.obstacles.push(hurdle);
+
+    for t in 0..30 {
+        step_world(&mut w_idle, Action::None);
+        let act = if t == 6 { Action::Jump } else { Action::None };
+        step_world(&mut w_jump, act);
+    }
+
+    assert!(!w_idle.player.alive, "standing runner must impact hurdle");
+    assert!(w_jump.player.alive, "jumping runner must clear low hurdle");
+}
+
+#[test]
+fn roll_passes_under_high_gantry_while_standing_collides() {
+    let cfg = WorldConfig::default();
+    let mut w_idle = WorldState::new(2, DifficultyStratum::Standard, ThemeVariant::MagRailSector9, cfg.clone());
+    let mut w_roll = WorldState::new(2, DifficultyStratum::Standard, ThemeVariant::MagRailSector9, cfg);
+
+    let gantry = Obstacle {
+        id: 2,
+        kind: ObstacleKind::HighGantry,
+        lane: Lane::CENTER,
+        bounds: Aabb3::new(Vec3::new(-1.0, 0.95, 5.0), Vec3::new(1.0, 3.2, 5.8)),
+        velocity: Vec3::ZERO,
+        active: true,
+        pattern_tag: 0,
+    };
+    w_idle.obstacles.push(gantry.clone());
+    w_roll.obstacles.push(gantry);
+
+    for t in 0..30 {
+        step_world(&mut w_idle, Action::None);
+        let act = if t == 4 { Action::Roll } else { Action::None };
+        step_world(&mut w_roll, act);
+    }
+
+    assert!(!w_idle.player.alive);
+    assert!(w_roll.player.alive);
+}
+
+#[test]
+fn one_way_fork_blocks_forbidden_lane_transition() {
+    let cfg = WorldConfig::default();
+    let mut w = WorldState::new(3, DifficultyStratum::Adversarial, ThemeVariant::CopperViaduct, cfg);
+    w.forks.push(OneWayFork {
+        id: 10,
+        z_start: 0.0,
+        z_end: 20.0,
+        seam: 0, // Left <-> Center seam
+        allowed_dir: 1, // Only Left -> Center permitted; Center -> Left blocked
+    });
+
+    step_world(&mut w, Action::LaneLeft);
+    assert_eq!(w.player.target_lane, Lane::CENTER);
+
+    step_world(&mut w, Action::LaneRight);
+    assert_eq!(w.player.target_lane, Lane::RIGHT);
+}
+
+#[test]
+fn ramp_lifts_runner_onto_elevated_deck_and_coin_is_collected() {
+    let cfg = WorldConfig::default();
+    let mut w = WorldState::new(4, DifficultyStratum::Standard, ThemeVariant::FrostConduit, cfg);
+    w.surfaces.push(SurfaceSegment {
+        id: 20,
+        kind: SurfaceKind::Ramp,
+        lane: Lane::CENTER,
+        z_start: 3.0,
+        z_end: 11.0,
+        y_start: 0.0,
+        y_end: 2.4,
+        gap_floor_y: 0.0,
+    });
+    w.surfaces.push(SurfaceSegment {
+        id: 21,
+        kind: SurfaceKind::ElevatedDeck,
+        lane: Lane::CENTER,
+        z_start: 11.0,
+        z_end: 20.0,
+        y_start: 2.4,
+        y_end: 2.4,
+        gap_floor_y: 0.0,
+    });
+    w.coins.push(FluxCoin {
+        id: 99,
+        lane: Lane::CENTER,
+        pos: Vec3::new(0.0, 2.9, 14.0),
+        radius: 0.35,
+        value: 10,
+        collected: false,
+        placement: CoinPlacementKind::OptionalSafe,
+    });
+
+    for _ in 0..60 {
+        step_world(&mut w, Action::None);
+    }
+
+    assert!(w.player.alive);
+    assert!((w.player.pos.y - 2.4).abs() < 0.05);
+    assert_eq!(w.player.coins_collected, 1);
+    assert_eq!(w.player.posture, Posture::Standing);
+}
+
+#[test]
+fn checkpoint_save_and_resume_match_uninterrupted_trajectory() {
+    let cfg = WorldConfig::default();
+    let mut full = WorldState::new(5, DifficultyStratum::Standard, ThemeVariant::AmberYard, cfg.clone());
+    let mut split = WorldState::new(5, DifficultyStratum::Standard, ThemeVariant::AmberYard, cfg);
+
+    let actions = [
+        Action::None,
+        Action::LaneLeft,
+        Action::None,
+        Action::Jump,
+        Action::None,
+        Action::LaneRight,
+        Action::Roll,
+        Action::None,
+    ];
+
+    for (i, &act) in actions.iter().enumerate() {
+        step_world(&mut full, act);
+        if i < 4 {
+            step_world(&mut split, act);
+        }
+    }
+
+    let tmp_dir = std::env::temp_dir().join("transit_reflex_cp_test");
+    let cp_path = tmp_dir.join("cp.json");
+    let cp = WorldCheckpoint::capture(&split, "unit-test").unwrap();
+    cp.save_atomic(&cp_path).unwrap();
+
+    let loaded = WorldCheckpoint::load_verified(&cp_path).unwrap();
+    assert_eq!(loaded.next_tick, 5);
+    let mut resumed = loaded.world;
+    for &act in &actions[4..] {
+        step_world(&mut resumed, act);
+    }
+
+    assert_eq!(full.state_hash_hex(), resumed.state_hash_hex());
+    let _ = std::fs::remove_dir_all(&tmp_dir);
+}
