@@ -1,0 +1,83 @@
+use tr_gen::{
+    build_pattern_chunk, classify_failure, ChunkGenerator, FailureTaxonomy, PatternKind,
+    ViabilityProver,
+};
+use tr_world::{DifficultyStratum, WorldConfig};
+
+#[test]
+fn impossible_full_wall_is_rejected_by_viability_prover() {
+    let cfg = WorldConfig::default();
+    let mut chunk = build_pattern_chunk(
+        0,
+        42,
+        DifficultyStratum::Adversarial,
+        PatternKind::ImpossibleFullWall,
+        0.0,
+        &cfg,
+    );
+    let ok = ViabilityProver::certify_chunk(&mut chunk, &cfg);
+    assert!(!ok);
+    assert!(chunk.witness.is_none());
+    assert_eq!(
+        classify_failure(ok, cfg.control_latency_ticks, cfg.control_latency_ticks, true),
+        FailureTaxonomy::PhysicallyImpossibleSeed
+    );
+}
+
+#[test]
+fn adversarial_patterns_all_carry_survival_witnesses() {
+    let cfg = WorldConfig::default();
+    let patterns = [
+        PatternKind::OpenSlalom,
+        PatternKind::SimultaneousHeadroomFloor,
+        PatternKind::NarrowJumpWindow,
+        PatternKind::LateralBlockageFork,
+        PatternKind::DifferentialSpeedPinch,
+        PatternKind::RampEndingHazard,
+        PatternKind::OccludedBehindTram,
+    ];
+    for (i, &pat) in patterns.iter().enumerate() {
+        let mut chunk = build_pattern_chunk(
+            i as u64,
+            2026,
+            DifficultyStratum::Adversarial,
+            pat,
+            0.0,
+            &cfg,
+        );
+        let ok = ViabilityProver::certify_chunk(&mut chunk, &cfg);
+        assert!(ok, "pattern {:?} must be survivable with a witness", pat);
+        let w = chunk.witness.expect("witness must be attached");
+        assert!(w.min_clearance_m > 0.0);
+    }
+}
+
+#[test]
+fn dual_coin_conflict_exposes_avoidance_infeasibility() {
+    let cfg = WorldConfig::default();
+    let mut chunk = build_pattern_chunk(
+        9,
+        777,
+        DifficultyStratum::Adversarial,
+        PatternKind::DualCoinConflictWall,
+        0.0,
+        &cfg,
+    );
+    let ok = ViabilityProver::certify_chunk(&mut chunk, &cfg);
+    assert!(ok, "survival must still be feasible");
+    let w = chunk.witness.unwrap();
+    assert!(!w.avoid_coins_feasible, "coin avoidance must be exposed as infeasible");
+    assert!(w.conflict_reason.is_some());
+}
+
+#[test]
+fn dual_feasible_generator_certifies_zero_coin_and_collect_witnesses() {
+    let cfg = WorldConfig::default();
+    let gen = ChunkGenerator::new(999, DifficultyStratum::DualFeasible, cfg);
+    for idx in 0..25 {
+        let chunk = gen.next_certified_chunk(idx, (idx as f64) * 48.0);
+        let w = chunk.witness.expect("certified dual-feasible witness");
+        assert!(w.avoid_coins_feasible, "chunk {} must allow zero-coin survival", idx);
+        assert!(w.min_clearance_m > 0.0);
+    }
+}
