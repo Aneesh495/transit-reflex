@@ -1,0 +1,14 @@
+//! Observation modes and contract enforcement for Transit Reflex:
+//! finite-horizon structured observations with occlusion raycasting, latency buffers,
+//! and skin-independent pixel-frame rendering and decoding.
+
+pub mod pixels;
+pub mod structured;
+
+pub use pixels::{
+    render_pixel_frame, PixelDetection, PixelFrame, PixelObsSummary, PixelVisionDecoder,
+    SkinPalette, PIXEL_H, PIXEL_W,
+};
+pub use structured::{
+    LatencyBuffer, ObsError, ObservedCoin, ObservedObstacle, StructuredObs,
+};
