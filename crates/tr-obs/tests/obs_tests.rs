@@ -1,0 +1,100 @@
+use tr_math::{Aabb3, Vec3};
+use tr_obs::{
+    render_pixel_frame, LatencyBuffer, ObsError, PixelVisionDecoder, StructuredObs,
+};
+use tr_world::{
+    Action, DifficultyStratum, Lane, Obstacle, ObstacleKind, ThemeVariant, WorldConfig, WorldState,
+};
+
+#[test]
+fn structured_obs_withholds_occluded_hazard_behind_tram() {
+    let cfg = WorldConfig::default();
+    let mut w = WorldState::new(1, DifficultyStratum::Adversarial, ThemeVariant::MagRailSector9, cfg.clone());
+    w.obstacles.push(Obstacle {
+        id: 1,
+        kind: ObstacleKind::ExpressTram,
+        lane: Lane::CENTER,
+        bounds: Aabb3::new(Vec3::new(-0.95, 0.0, 12.0), Vec3::new(0.95, 2.55, 22.0)),
+        velocity: Vec3::new(0.0, 0.0, -10.0),
+        active: true,
+        pattern_tag: 0,
+    });
+    w.obstacles.push(Obstacle {
+        id: 2,
+        kind: ObstacleKind::LowHurdle,
+        lane: Lane::CENTER,
+        bounds: Aabb3::new(Vec3::new(-0.8, 0.0, 26.0), Vec3::new(0.8, 1.0, 26.7)),
+        velocity: Vec3::ZERO,
+        active: true,
+        pattern_tag: 0,
+    });
+
+    let buf = LatencyBuffer::new(cfg.control_latency_ticks);
+    let obs = StructuredObs::extract(&w, buf.pending()).unwrap();
+    assert_eq!(obs.obstacles.len(), 1);
+    assert_eq!(obs.obstacles[0].id, 1);
+    assert_eq!(obs.occluded_count, 1);
+}
+
+#[test]
+fn corrupted_observation_is_rejected_by_contract_validator() {
+    let cfg = WorldConfig::default();
+    let w = WorldState::new(2, DifficultyStratum::Standard, ThemeVariant::MagRailSector9, cfg.clone());
+    let buf = LatencyBuffer::new(cfg.control_latency_ticks);
+    let mut obs = StructuredObs::extract(&w, buf.pending()).unwrap();
+    obs.player_pos.x = f64::NAN;
+    assert_eq!(obs.validate(&cfg), Err(ObsError::NonFinitePlayerState));
+}
+
+#[test]
+fn pixel_vision_decoder_is_invariant_across_all_theme_skins() {
+    let cfg = WorldConfig::default();
+    let mut detected_kinds_per_theme = Vec::new();
+
+    for &theme in &ThemeVariant::ALL {
+        let mut w = WorldState::new(3, DifficultyStratum::Standard, theme, cfg.clone());
+        w.obstacles.push(Obstacle {
+            id: 10,
+            kind: ObstacleKind::LowHurdle,
+            lane: Lane::LEFT,
+            bounds: Aabb3::new(
+                Vec3::new(Lane::LEFT.x_center() - 0.9, 0.0, 14.0),
+                Vec3::new(Lane::LEFT.x_center() + 0.9, 1.05, 14.7),
+            ),
+            velocity: Vec3::ZERO,
+            active: true,
+            pattern_tag: 0,
+        });
+        w.obstacles.push(Obstacle {
+            id: 11,
+            kind: ObstacleKind::HighGantry,
+            lane: Lane::RIGHT,
+            bounds: Aabb3::new(
+                Vec3::new(Lane::RIGHT.x_center() - 1.0, 1.1, 16.0),
+                Vec3::new(Lane::RIGHT.x_center() + 1.0, 3.2, 16.9),
+            ),
+            velocity: Vec3::ZERO,
+            active: true,
+            pattern_tag: 0,
+        });
+
+        let frame = render_pixel_frame(&w);
+        let mut decoder = PixelVisionDecoder::default();
+        let summary = decoder.decode(&frame, cfg.dt_secs);
+        assert_eq!(summary.detections.len(), 2, "theme {:?} must detect both obstacles", theme);
+        let pair: Vec<(u8, ObstacleKind)> = summary
+            .detections
+            .iter()
+            .map(|d| (d.lane.0, d.estimated_kind))
+            .collect();
+        detected_kinds_per_theme.push(pair);
+    }
+
+    for pair in &detected_kinds_per_theme[1..] {
+        assert_eq!(
+            pair, &detected_kinds_per_theme[0],
+            "pixel detections must remain identical across skins"
+        );
+    }
+    let _ = Action::None;
+}
