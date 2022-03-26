@@ -55,8 +55,8 @@ impl ViabilityProver {
             min_clr: 99.0,
         }];
 
-        let macro_step = 4usize;
-        let max_macro_iters = 65usize;
+        let macro_step = 5usize;
+        let max_macro_iters = 52usize;
 
         for _ in 0..max_macro_iters {
             let mut next_beam: Vec<Node> = Vec::new();
@@ -126,7 +126,7 @@ impl ViabilityProver {
                 score_b.total_cmp(&score_a)
             });
 
-            let mut kept: Vec<Node> = Vec::with_capacity(28);
+            let mut kept: Vec<Node> = Vec::with_capacity(16);
             for cand in next_beam {
                 let dup = kept.iter().any(|k| {
                     k.world.player.target_lane == cand.world.player.target_lane
@@ -137,7 +137,7 @@ impl ViabilityProver {
                 });
                 if !dup {
                     kept.push(cand);
-                    if kept.len() >= 24 {
+                    if kept.len() >= 14 {
                         break;
                     }
                 }
@@ -281,12 +281,22 @@ impl ChunkGenerator {
     }
 
     /// Appends certified chunks into a running `WorldState` ahead of the runner's observation horizon.
+    /// Phase-aligns moving obstacles by expected arrival time so they reach their certified chunk
+    /// entry coordinates naturally as the runner crosses `chunk.z_start`.
     pub fn ensure_horizon(&self, world: &mut WorldState) {
         let lookahead = world.player.pos.z + self.config.observation_horizon_m + self.config.chunk_length_m;
         while world.active_chunk_z_end < lookahead {
             let idx = world.next_chunk_index;
             let z0 = world.active_chunk_z_end;
-            let chunk = self.next_certified_chunk(idx, z0);
+            let mut chunk = self.next_certified_chunk(idx, z0);
+            let dt_entry = ((chunk.z_start - world.player.pos.z) / world.player.vel.z.max(1.0)).max(0.0);
+            if dt_entry > 0.0 {
+                for obs in &mut chunk.obstacles {
+                    if obs.kind.is_moving() {
+                        obs.bounds = obs.bounds.translated(-obs.velocity * dt_entry);
+                    }
+                }
+            }
             world.obstacles.extend(chunk.obstacles);
             world.surfaces.extend(chunk.surfaces);
             world.forks.extend(chunk.forks);
