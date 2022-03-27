@@ -1,0 +1,54 @@
+use tr_learned::{extract_features, train_and_evaluate};
+use tr_math::{Aabb3, Vec3};
+use tr_obs::{LatencyBuffer, StructuredObs};
+use tr_world::{DifficultyStratum, Lane, Obstacle, ObstacleKind, ThemeVariant, WorldConfig, WorldState};
+
+#[test]
+fn feature_extractor_has_zero_privileged_occluded_leakage() {
+    let cfg = WorldConfig::default();
+    let mut w1 = WorldState::new(10, DifficultyStratum::Adversarial, ThemeVariant::MagRailSector9, cfg.clone());
+    w1.obstacles.push(Obstacle {
+        id: 1,
+        kind: ObstacleKind::ExpressTram,
+        lane: Lane::CENTER,
+        bounds: Aabb3::new(Vec3::new(-0.95, 0.0, 12.0), Vec3::new(0.95, 2.55, 22.0)),
+        velocity: Vec3::ZERO,
+        active: true,
+        pattern_tag: 0,
+    });
+    let mut w2 = w1.clone();
+    // Add an occluded hurdle directly behind the ExpressTram in w2 only.
+    w2.obstacles.push(Obstacle {
+        id: 2,
+        kind: ObstacleKind::LowHurdle,
+        lane: Lane::CENTER,
+        bounds: Aabb3::new(Vec3::new(-0.8, 0.0, 26.0), Vec3::new(0.8, 1.0, 26.7)),
+        velocity: Vec3::ZERO,
+        active: true,
+        pattern_tag: 0,
+    });
+
+    let buf = LatencyBuffer::new(cfg.control_latency_ticks);
+    let obs1 = StructuredObs::extract(&w1, buf.pending()).unwrap();
+    let obs2 = StructuredObs::extract(&w2, buf.pending()).unwrap();
+    assert_eq!(extract_features(&obs1, &cfg), extract_features(&obs2, &cfg));
+}
+
+#[test]
+fn adamw_training_logs_real_loss_reduction_and_evaluates_three_held_out_seeds() {
+    let cfg = WorldConfig::default();
+    let report = train_and_evaluate(
+        42,
+        &[101, 102],
+        201,
+        &[901, 902, 903],
+        6,
+        5,
+        &cfg,
+    );
+    assert_eq!(report.artifact.training_log.len(), 6);
+    assert_eq!(report.held_out_results.len(), 3);
+    let first_loss = report.artifact.training_log.first().unwrap().train_loss;
+    let last_loss = report.artifact.training_log.last().unwrap().train_loss;
+    assert!(last_loss < first_loss, "optimizer must decrease training loss");
+}
