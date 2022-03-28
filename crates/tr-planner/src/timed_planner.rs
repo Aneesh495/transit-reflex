@@ -274,9 +274,9 @@ impl PlannerConfig {
     pub fn survive_collect() -> Self {
         Self {
             avoid_coins: false,
-            horizon_ticks: 42,
+            horizon_ticks: 48,
             macro_step_ticks: 5,
-            beam_width: 8,
+            beam_width: 10,
             safety_clearance_floor: 0.10,
         }
     }
@@ -284,9 +284,9 @@ impl PlannerConfig {
     pub fn survive_avoid_coins() -> Self {
         Self {
             avoid_coins: true,
-            horizon_ticks: 42,
+            horizon_ticks: 48,
             macro_step_ticks: 5,
-            beam_width: 9,
+            beam_width: 12,
             safety_clearance_floor: 0.10,
         }
     }
@@ -372,10 +372,14 @@ impl SafeTimedPlanner {
             let mut candidates: Vec<Branch> = Vec::with_capacity(beam.len() * 5);
             for b in &beam {
                 for &act in &Action::ALL {
-                    if act == Action::LaneLeft && b.node.target_lane == Lane::LEFT {
+                    if act == Action::LaneLeft
+                        && (b.node.target_lane == Lane::LEFT || (m == 0 && root_action == Action::LaneRight))
+                    {
                         continue;
                     }
-                    if act == Action::LaneRight && b.node.target_lane == Lane::RIGHT {
+                    if act == Action::LaneRight
+                        && (b.node.target_lane == Lane::RIGHT || (m == 0 && root_action == Action::LaneLeft))
+                    {
                         continue;
                     }
                     if act == Action::Jump && !b.node.grounded && b.node.coyote_rem == 0 {
@@ -471,13 +475,13 @@ impl ObservationAgent for SafeTimedPlanner {
     }
 
     fn decide(&mut self, obs: &StructuredObs, config: &WorldConfig) -> PlannerDecision {
-        // Order actions with `None` first for stability when margins are tied.
+        // Note: Iterator::max_by returns the LAST element on ties, so put preferred actions last.
         let candidates = [
-            Action::None,
-            Action::LaneLeft,
-            Action::LaneRight,
-            Action::Jump,
             Action::Roll,
+            Action::Jump,
+            Action::LaneRight,
+            Action::LaneLeft,
+            Action::None,
         ];
 
         struct Eval {
