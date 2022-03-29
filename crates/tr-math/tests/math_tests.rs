@@ -1,6 +1,7 @@
 use tr_math::{
-    derive_seed, Aabb3, Box3Interval, Capsule3, FrustumSensor, Interval, SplitMix64, TickClock,
-    Vec3, swept_capsule_vs_aabb,
+    capsule_vs_capsule_clearance, cosine_ease_interval, derive_seed, swept_capsule_vs_aabb,
+    swept_capsule_vs_capsule, Aabb3, Box3Interval, Capsule3, FrustumPlanes, FrustumSensor,
+    Interval, LongitudinalBucket, Mat4, SplitMix64, TickClock, Vec3,
 };
 
 #[test]
@@ -79,4 +80,25 @@ fn tick_clock_and_seed_derivation_are_deterministic() {
     assert!((clock.elapsed_secs() - 1.0).abs() < 1e-12);
     assert_eq!(derive_seed(12345, 7, 99), derive_seed(12345, 7, 99));
     assert_ne!(derive_seed(12345, 7, 99), derive_seed(12345, 7, 100));
+}
+
+#[test]
+fn frustum_planes_and_capsule_sweep_behave_consistently() {
+    let view = Mat4::look_at(Vec3::new(0.0, 2.0, -2.0), Vec3::new(0.0, 1.0, 20.0), Vec3::UNIT_Y);
+    let proj = Mat4::perspective(60.0_f64.to_radians(), 1.33, 0.5, 80.0);
+    let planes = FrustumPlanes::from_view_proj(proj.mul_mat4(view));
+    assert!(planes.intersects_aabb(Vec3::new(-1.0, 0.0, 10.0), Vec3::new(1.0, 2.0, 12.0)));
+    assert!(!planes.intersects_aabb(Vec3::new(-1.0, 0.0, -20.0), Vec3::new(1.0, 2.0, -15.0)));
+
+    let a0 = Capsule3::new(Vec3::new(0.0, 0.0, 0.0), 0.35, 1.75);
+    let a1 = Capsule3::new(Vec3::new(0.0, 0.0, 2.0), 0.35, 1.75);
+    let b0 = Capsule3::new(Vec3::new(0.0, 0.0, 2.1), 0.35, 1.75);
+    let b1 = Capsule3::new(Vec3::new(0.0, 0.0, 0.1), 0.35, 1.75);
+    assert!(capsule_vs_capsule_clearance(a0, b0) > 0.0);
+    let (hit, _, _) = swept_capsule_vs_capsule(a0, a1, b0, b1);
+    assert!(hit);
+
+    let ease = cosine_ease_interval(Interval::new(0.2, 0.8));
+    assert!(ease.min < 0.12 && ease.max > 0.88);
+    assert_eq!(LongitudinalBucket::range_for_span(1.0, 9.0, 4.0), (0, 2));
 }
