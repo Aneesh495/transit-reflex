@@ -1,8 +1,9 @@
 use tr_math::{Aabb3, Vec3};
 use tr_world::{
-    step_world, Action, CoinPlacementKind, DifficultyStratum, FluxCoin, Lane, Obstacle,
-    ObstacleKind, OneWayFork, Posture, SurfaceKind, SurfaceSegment, ThemeVariant, WorldCheckpoint,
-    WorldConfig, WorldState,
+    generate_viaduct_bays, step_world, Action, CoinOpportunityAudit, CoinPlacementKind,
+    CollisionReviewBuffer, DifficultyStratum, FluxCoin, Lane, Obstacle, ObstacleKind, OneWayFork,
+    Posture, RunnerPose, SurfaceKind, SurfaceSegment, ThemeLightingProfile, ThemeVariant,
+    WorldCheckpoint, WorldConfig, WorldState,
 };
 
 #[test]
@@ -162,4 +163,36 @@ fn checkpoint_save_and_resume_match_uninterrupted_trajectory() {
 
     assert_eq!(full.state_hash_hex(), resumed.state_hash_hex());
     let _ = std::fs::remove_dir_all(&tmp_dir);
+}
+
+#[test]
+fn collision_review_buffer_and_opportunity_audit_work() {
+    let cfg = WorldConfig::default();
+    let mut w = WorldState::new(9, DifficultyStratum::Standard, ThemeVariant::CopperViaduct, cfg);
+    let mut rev = CollisionReviewBuffer::new(32);
+    for _ in 0..40 {
+        let out = step_world(&mut w, Action::None);
+        rev.push_step(&w, Action::None, &out);
+    }
+    assert_eq!(rev.frames().len(), 32);
+    let pose = RunnerPose::from_player(&w.player);
+    assert!((pose.crouch_scale_y - 1.0).abs() < 1e-6);
+
+    let bays = generate_viaduct_bays(0.0, 48.0, 8.0);
+    assert!(bays.len() >= 6);
+    let profile = ThemeLightingProfile::for_theme(ThemeVariant::CopperViaduct);
+    assert!(profile.fog_density > 0.0);
+
+    let coins = vec![FluxCoin {
+        id: 1,
+        lane: Lane::CENTER,
+        pos: Vec3::new(0.0, 0.7, 10.0),
+        radius: 0.34,
+        value: 10,
+        collected: false,
+        placement: CoinPlacementKind::OptionalSafe,
+    }];
+    let audit = CoinOpportunityAudit::audit_coins(&coins, &[]);
+    assert_eq!(audit.safely_reachable_coins, 1);
+    assert!((CoinOpportunityAudit::collection_fraction(1, 1) - 1.0).abs() < 1e-9);
 }
