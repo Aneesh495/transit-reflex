@@ -1,6 +1,6 @@
 use tr_gen::{
-    build_pattern_chunk, classify_failure, ChunkGenerator, FailureTaxonomy, PatternKind,
-    ViabilityProver,
+    audit_chunk_stream, build_pattern_chunk, catalog_pattern_matrix, classify_failure,
+    ChunkGenerator, FailureTaxonomy, PatternKind, ViabilityProver,
 };
 use tr_world::{DifficultyStratum, WorldConfig};
 
@@ -80,4 +80,16 @@ fn dual_feasible_generator_certifies_zero_coin_and_collect_witnesses() {
         assert!(w.avoid_coins_feasible, "chunk {} must allow zero-coin survival", idx);
         assert!(w.min_clearance_m > 0.0);
     }
+}
+
+#[test]
+fn chunk_stream_audit_has_zero_lead_time_violations() {
+    let cfg = WorldConfig::default();
+    let audit = audit_chunk_stream(4242, DifficultyStratum::DualFeasible, 10, &cfg);
+    assert_eq!(audit.lead_time_violations, 0);
+    assert_eq!(audit.certified_survival_chunks, 10);
+    assert_eq!(audit.dual_feasible_chunks, 10);
+
+    let matrix = catalog_pattern_matrix(99, &cfg);
+    assert_eq!(matrix.len(), 9);
 }
