@@ -228,9 +228,11 @@ pub fn step_abstract(
 
     if next_y.min < floor_min {
         next_y.min = floor_min;
+        next_y.max = next_y.max.max(floor_min);
         next_vy = next_vy.hull(Interval::point(0.0));
     }
     if next_y.min <= floor_max && next_y.max >= floor_min {
+        next_y = next_y.hull(Interval::point(floor_min));
         next_vy = next_vy.hull(Interval::point(0.0));
     }
 
