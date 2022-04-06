@@ -1,4 +1,7 @@
-use tr_learned::{extract_features, train_and_evaluate};
+use tr_learned::{
+    collect_expert_dataset, compute_calibration, extract_features, summarize_held_out_seeds,
+    train_and_evaluate,
+};
 use tr_math::{Aabb3, Vec3};
 use tr_obs::{LatencyBuffer, StructuredObs};
 use tr_world::{DifficultyStratum, Lane, Obstacle, ObstacleKind, ThemeVariant, WorldConfig, WorldState};
@@ -51,4 +54,10 @@ fn adamw_training_logs_real_loss_reduction_and_evaluates_three_held_out_seeds() 
     let first_loss = report.artifact.training_log.first().unwrap().train_loss;
     let last_loss = report.artifact.training_log.last().unwrap().train_loss;
     assert!(last_loss < first_loss, "optimizer must decrease training loss");
+
+    let hold_samples = collect_expert_dataset(&[901], 3, &cfg);
+    let cal = compute_calibration(&report.artifact.weights, &hold_samples);
+    assert!(cal.expected_calibration_error >= 0.0 && cal.expected_calibration_error <= 1.0);
+    let summary = summarize_held_out_seeds(&report.held_out_results);
+    assert_eq!(summary.num_seeds, 3);
 }
