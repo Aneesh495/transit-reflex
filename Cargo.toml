@@ -12,6 +12,7 @@ members = [
     "crates/tr-verify",
     "crates/tr-adapter",
     "crates/tr-server",
+    "crates/tr-cli",
 ]
 
 [workspace.package]
