@@ -4,18 +4,25 @@
 pub mod clock;
 pub mod geometry;
 pub mod interval;
+pub mod polyhedron;
 pub mod ray;
 pub mod rng;
 pub mod spatial;
+pub mod stats;
 pub mod vec;
 
 pub use clock::{TickClock, DT_DEN, DT_NUM, DT_SECS};
 pub use geometry::{swept_capsule_vs_aabb, Aabb3, Capsule3, SweptHit};
 pub use interval::{Box3Interval, Interval};
+pub use polyhedron::{cubic_hermite_vec3, sample_hermite_arc, Fixed32_32, FixedVec3, RampWedge3};
 pub use ray::{FrustumSensor, OcclusionResult, Ray3};
 pub use rng::{derive_seed, Pcg64, SplitMix64};
 pub use spatial::{
     capsule_vs_capsule_clearance, cosine_ease_interval, swept_capsule_vs_capsule, FrustumPlanes,
     LongitudinalBucket,
+};
+pub use stats::{
+    paired_bootstrap_diff_ci, summarize_quantiles, BinomialConfidence, QuantileSummary,
+    StreamingStats,
 };
 pub use vec::{Mat4, Vec2, Vec3};
