@@ -1,6 +1,6 @@
 use tr_gen::{
-    audit_chunk_stream, build_pattern_chunk, catalog_pattern_matrix, classify_failure,
-    ChunkGenerator, FailureTaxonomy, PatternKind, ViabilityProver,
+    audit_chunk_stream, audit_handoff_chain, build_pattern_chunk, catalog_pattern_matrix,
+    classify_failure, ChunkGenerator, FailureTaxonomy, PatternKind, ViabilityProver,
 };
 use tr_world::{DifficultyStratum, WorldConfig};
 
@@ -92,4 +92,12 @@ fn chunk_stream_audit_has_zero_lead_time_violations() {
 
     let matrix = catalog_pattern_matrix(99, &cfg);
     assert_eq!(matrix.len(), 9);
+
+    let gen = ChunkGenerator::new(1234, DifficultyStratum::Standard, cfg.clone());
+    let chain: Vec<_> = (0..4)
+        .map(|i| gen.next_certified_chunk(i, (i as f64) * cfg.chunk_length_m))
+        .collect();
+    let edges = audit_handoff_chain(&chain, &cfg);
+    assert_eq!(edges.len(), 3);
+    assert!(edges.iter().all(|e| e.handoff_connected));
 }
