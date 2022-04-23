@@ -1,6 +1,7 @@
 use tr_math::{Aabb3, Vec3};
 use tr_obs::{
-    render_pixel_frame, LatencyBuffer, ObsError, PixelVisionDecoder, StructuredObs,
+    render_pixel_frame, AlphaBetaPixelTracker, LatencyBuffer, ObsError, PixelVisionDecoder,
+    StructuredObs,
 };
 use tr_world::{
     Action, DifficultyStratum, Lane, Obstacle, ObstacleKind, ThemeVariant, WorldConfig, WorldState,
@@ -96,5 +97,22 @@ fn pixel_vision_decoder_is_invariant_across_all_theme_skins() {
             "pixel detections must remain identical across skins"
         );
     }
+
+    let mut w = WorldState::new(4, DifficultyStratum::Standard, ThemeVariant::MagRailSector9, cfg.clone());
+    w.obstacles.push(Obstacle {
+        id: 20,
+        kind: ObstacleKind::LowHurdle,
+        lane: Lane::CENTER,
+        bounds: Aabb3::new(Vec3::new(-0.9, 0.0, 18.0), Vec3::new(0.9, 1.05, 18.7)),
+        velocity: Vec3::ZERO,
+        active: true,
+        pattern_tag: 0,
+    });
+    let frame = render_pixel_frame(&w);
+    let mut dec = PixelVisionDecoder::default();
+    let sum = dec.decode(&frame, cfg.dt_secs);
+    let mut tracker = AlphaBetaPixelTracker::default();
+    let tracks = tracker.update(&sum, cfg.dt_secs);
+    assert!(tracks[Lane::CENTER.index()].active);
     let _ = Action::None;
 }
