@@ -1,8 +1,9 @@
 use tr_gen::ChunkGenerator;
 use tr_obs::{render_pixel_frame, LatencyBuffer, StructuredObs};
 use tr_planner::{
-    compare_collect_vs_avoid, measure_oracle_regret, ObservationAgent, OracleEvaluator,
-    PixelFrameAgent, PlannerConfig, PolicyMode, PrivilegedOracle, SafeTimedPlanner,
+    compare_collect_vs_avoid, measure_oracle_regret, obstacle_arrival_interval_secs,
+    CbfSafetyShield, GreedyReflexBaseline, ObservationAgent, OracleEvaluator, PixelFrameAgent,
+    PlannerConfig, PolicyMode, PrivilegedOracle, SafeTimedPlanner,
 };
 use tr_world::{step_world, DifficultyStratum, ThemeVariant, WorldConfig, WorldState};
 
@@ -147,6 +148,19 @@ fn route_comparator_and_regret_attribution_run_cleanly() {
 
     let mut agent = SafeTimedPlanner::new(PlannerConfig::survive_collect());
     let (reg, opp) = measure_oracle_regret(20261206, DifficultyStratum::DualFeasible, 4, &cfg, &mut agent);
-    assert!(reg.agent_survived && reg.oracle_survived);
+    assert!(reg.agent_survived, "agent must survive (reg={:?})", reg);
+    assert!(reg.oracle_survived, "oracle must survive (reg={:?})", reg);
     assert!(opp.safely_reachable_coins > 0);
+
+    let mut safe_check = SafeTimedPlanner::new(PlannerConfig::survive_collect());
+    let (sc_ok, _, _, _) =
+        run_seed_with_agent(777, DifficultyStratum::Standard, 4, &mut safe_check);
+    assert!(sc_ok, "safe planner must clear seed 777 standard");
+
+    let mut shielded = CbfSafetyShield::new(GreedyReflexBaseline, 0.15);
+    let (s_ok, _, _, _) =
+        run_seed_with_agent(777, DifficultyStratum::Standard, 4, &mut shielded);
+    assert!(s_ok, "CBF shield should protect greedy baseline");
+    assert!(shielded.diagnostics().total_decisions > 0);
+    assert!(obstacle_arrival_interval_secs(0.0, 20.0, 30.0, 32.0, -10.0).is_some());
 }
