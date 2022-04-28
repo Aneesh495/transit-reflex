@@ -1,6 +1,6 @@
 use tr_safety::{
     abstract_state_in_domain, audit_regulator_edges, check_domain_scope, compute_viability_kernel,
-    verify_inductive_tube, AbstractState, OutOfScopeReason,
+    run_boundary_manifold_fuzz, verify_inductive_tube, AbstractState, OutOfScopeReason,
 };
 use tr_world::{Action, DifficultyStratum, ThemeVariant, WorldConfig, WorldState};
 
@@ -49,4 +49,8 @@ fn inductive_tube_verifier_encloses_multi_step_trajectory() {
 
     let kernel = compute_viability_kernel(0.0, 48.0, 4.0, &w.obstacles, &w.surfaces, &cfg);
     assert!(kernel.non_empty_kernel && kernel.entry_safe_states > 0);
+
+    let fuzz = run_boundary_manifold_fuzz(1000, 777, &cfg);
+    assert_eq!(fuzz.iterations, 1000);
+    assert_eq!(fuzz.false_safe_violations, 0);
 }
