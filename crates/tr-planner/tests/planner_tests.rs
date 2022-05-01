@@ -1,11 +1,12 @@
 use tr_gen::ChunkGenerator;
 use tr_obs::{render_pixel_frame, LatencyBuffer, StructuredObs};
 use tr_planner::{
-    compare_collect_vs_avoid, measure_oracle_regret, obstacle_arrival_interval_secs,
-    CbfSafetyShield, GreedyReflexBaseline, ObservationAgent, OracleEvaluator, PixelFrameAgent,
-    PlannerConfig, PolicyMode, PrivilegedOracle, SafeTimedPlanner,
+    build_lane_arrival_schedule, compare_collect_vs_avoid, evaluate_pareto_frontier,
+    measure_oracle_regret, obstacle_arrival_interval_secs, CbfSafetyShield, GreedyReflexBaseline,
+    ObservationAgent, OracleEvaluator, PixelFrameAgent, PlannerConfig, PolicyMode,
+    PrivilegedOracle, SafeTimedPlanner,
 };
-use tr_world::{step_world, DifficultyStratum, ThemeVariant, WorldConfig, WorldState};
+use tr_world::{step_world, Action, DifficultyStratum, ThemeVariant, WorldConfig, WorldState};
 
 fn run_seed_with_agent(
     seed: u64,
@@ -163,4 +164,11 @@ fn route_comparator_and_regret_attribution_run_cleanly() {
     assert!(s_ok, "CBF shield should protect greedy baseline");
     assert!(shielded.diagnostics().total_decisions > 0);
     assert!(obstacle_arrival_interval_secs(0.0, 20.0, 30.0, 32.0, -10.0).is_some());
+
+    let w_sched = WorldState::new(9, DifficultyStratum::Standard, ThemeVariant::MagRailSector9, cfg.clone());
+    let obs_sched = StructuredObs::extract(&w_sched, vec![]).unwrap();
+    let sched = build_lane_arrival_schedule(&obs_sched, &cfg, 1.0);
+    assert_eq!(sched.windows_by_lane.len(), 3);
+    let pf = evaluate_pareto_frontier(&obs_sched, &cfg, PlannerConfig::survive_collect(), Action::None);
+    assert!(!pf.candidates.is_empty());
 }
