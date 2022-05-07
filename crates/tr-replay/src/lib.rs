@@ -1,8 +1,12 @@
+pub mod binary_codec;
 pub mod segmented;
+pub mod soak_ledger;
 
+pub use binary_codec::{decode_binary_replay, encode_binary_replay, BinaryReplayHeader};
 pub use segmented::{
     rle_decode_actions, rle_encode_actions, SessionLifecycleCounters, SoakSegmentRecord,
 };
+pub use soak_ledger::{audit_soak_continuity, SoakContinuityReport};
 
 use std::fs;
 use std::path::{Path, PathBuf};
