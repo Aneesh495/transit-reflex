@@ -4,7 +4,10 @@ use tr_gen::ChunkGenerator;
 use tr_obs::{LatencyBuffer, StructuredObs};
 use tr_planner::{ObservationAgent, PlannerConfig, PolicyMode, SafeTimedPlanner};
 use tr_replay::{replay_bundle, ReplayBundle, ReplayCheckpointRef, StorageRotator};
-use tr_verify::{run_semantic_negative_controls, AcceptanceSummary, EvidenceVerifier};
+use tr_verify::{
+    run_extended_negative_controls, run_semantic_negative_controls, verify_independent_kinematics,
+    AcceptanceSummary, EvidenceVerifier,
+};
 use tr_world::{step_world, DifficultyStratum, ThemeVariant, TickEvent, WorldConfig, WorldState};
 
 fn record_bundle(seed: u64, stratum: DifficultyStratum, policy: PolicyMode, chunks: u64) -> ReplayBundle {
@@ -151,6 +154,15 @@ fn valid_bundle_passes_verifier_and_all_four_negative_controls_reject() {
     for c in &ctrls {
         assert!(c.control_passed, "negative control {} failed: {:?}", c.control_name, c);
     }
+
+    let ext_ctrls = run_extended_negative_controls(&dir, &dir.join("neg_ext")).unwrap();
+    assert_eq!(ext_ctrls.len(), 2);
+    for c in &ext_ctrls {
+        assert!(c.control_passed, "extended control {} failed: {:?}", c.control_name, c);
+    }
+
+    let phys_audit = verify_independent_kinematics(&collect_bundle);
+    assert!(phys_audit.passed, "independent physics audit failed: {:?}", phys_audit);
 
     // Storage rotator cap check.
     let rot_dir = dir.join("rot");
