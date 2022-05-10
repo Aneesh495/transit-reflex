@@ -3,6 +3,7 @@
 
 pub mod http;
 pub mod session;
+pub mod telemetry_stream;
 pub mod ws;
 
 use std::fs;
@@ -246,6 +247,38 @@ fn handle_connection(
                 )],
                 &bytes,
             )
+        }
+        ("GET", "/api/safety-audit") => {
+            let (seed, cfg) = {
+                let guard = session.lock().map_err(|_| std::io::ErrorKind::Other)?;
+                (guard.world.seed, guard.world.config.clone())
+            };
+            let rep = telemetry_stream::build_safety_audit_payload(seed, &cfg);
+            write_json_response(&mut stream, 200, &rep)
+        }
+        ("GET", "/api/adapter-status") => {
+            let sha = {
+                let guard = session.lock().map_err(|_| std::io::ErrorKind::Other)?;
+                guard.source_sha.clone()
+            };
+            let rep = telemetry_stream::build_adapter_status_payload(&sha);
+            write_json_response(&mut stream, 200, &rep)
+        }
+        ("GET", "/api/composite-suite") => {
+            let (seed, cfg) = {
+                let guard = session.lock().map_err(|_| std::io::ErrorKind::Other)?;
+                (guard.world.seed, guard.world.config.clone())
+            };
+            let rep = telemetry_stream::build_composite_suite_payload(seed, &cfg);
+            write_json_response(&mut stream, 200, &rep)
+        }
+        ("GET", "/api/ablation") => {
+            let (seed, cfg) = {
+                let guard = session.lock().map_err(|_| std::io::ErrorKind::Other)?;
+                (guard.world.seed, guard.world.config.clone())
+            };
+            let rep = telemetry_stream::build_ablation_payload(seed, &cfg);
+            write_json_response(&mut stream, 200, &rep)
         }
         ("GET", path) => serve_static(&mut stream, &static_dir, path),
         _ => write_json_response(

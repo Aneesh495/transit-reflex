@@ -11,7 +11,9 @@ sha2 = { workspace = true }
 tr-math = { path = "../tr-math" }
 tr-world = { path = "../tr-world" }
 tr-gen = { path = "../tr-gen" }
+tr-safety = { path = "../tr-safety" }
 tr-obs = { path = "../tr-obs" }
 tr-planner = { path = "../tr-planner" }
 tr-learned = { path = "../tr-learned" }
 tr-replay = { path = "../tr-replay" }
+tr-adapter = { path = "../tr-adapter" }
