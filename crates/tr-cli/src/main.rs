@@ -1,7 +1,9 @@
 mod acceptance;
 mod bench;
 mod demo;
+mod report_export;
 mod soak;
+mod video_capture;
 
 use std::env;
 use std::fs;
@@ -36,6 +38,7 @@ fn main() {
         "train" => cmd_train(&args[2..]),
         "acceptance" => cmd_acceptance(&args[2..]),
         "verify" => cmd_verify(&args[2..]),
+        "capture" => cmd_capture(&args[2..]),
         "--help" | "-h" | "help" => {
             print_usage();
             Ok(())
@@ -51,7 +54,7 @@ fn main() {
 
 fn print_usage() {
     println!(
-        "Transit Reflex CLI\n\nCommands:\n  doctor\n  demo [--seed N] [--chunks K] [--out DIR]\n  arena [--host IP] [--port PORT]\n  live [--host IP] [--port PORT] [--seed N] [--policy MODE]\n  bench [--chunks N] [--seed-base N] [--out DIR]\n  soak [--ticks N] [--realtime-secs S] [--seed-base N] [--out DIR]\n  check-safe [--samples N] [--out DIR]\n  replay --bundle FILE\n  train [--out DIR]\n  acceptance [--out DIR] [--chunks N] [--ticks N] [--realtime-secs S]\n  verify --bundle DIR [--run-negative-controls]"
+        "Transit Reflex CLI\n\nCommands:\n  doctor\n  demo [--seed N] [--chunks K] [--out DIR]\n  arena [--host IP] [--port PORT]\n  live [--host IP] [--port PORT] [--seed N] [--policy MODE]\n  bench [--chunks N] [--seed-base N] [--out DIR]\n  soak [--ticks N] [--realtime-secs S] [--seed-base N] [--out DIR]\n  check-safe [--samples N] [--out DIR]\n  replay --bundle FILE\n  train [--out DIR]\n  acceptance [--out DIR] [--chunks N] [--ticks N] [--realtime-secs S]\n  verify --bundle DIR [--run-negative-controls]\n  capture [--seed N] [--policy MODE] [--ticks K] [--out DIR] [--mp4 FILE]"
     );
 }
 
@@ -220,4 +223,18 @@ fn cmd_verify(args: &[String]) -> Result<(), String> {
     );
     let neg = has_flag(args, "--run-negative-controls");
     acceptance::run_verify(&bundle_dir, neg)
+}
+
+fn cmd_capture(args: &[String]) -> Result<(), String> {
+    let seed = get_arg(args, "--seed").and_then(|s| s.parse().ok()).unwrap_or(20261206);
+    let ticks = get_arg(args, "--ticks").and_then(|s| s.parse().ok()).unwrap_or(180);
+    let out_dir = PathBuf::from(get_arg(args, "--out").unwrap_or_else(|| "runs/capture".into()));
+    let mp4 = get_arg(args, "--mp4").map(PathBuf::from);
+    let policy = match get_arg(args, "--policy").as_deref() {
+        Some("survive-avoid") => PolicyMode::SurviveAvoidCoins,
+        _ => PolicyMode::SurviveCollect,
+    };
+    let n = video_capture::capture_corridor_clip(seed, policy, ticks, &out_dir, mp4.as_deref())?;
+    println!("Captured {} rendered corridor frames into {}", n, out_dir.display());
+    Ok(())
 }
