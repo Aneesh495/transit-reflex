@@ -1,6 +1,9 @@
 import { Mat4 } from "../math3d.js";
-import { BroadcastFrame, Obstacle } from "../types.js";
+import { BroadcastFrame } from "../types.js";
 import { createPrismMesh, createRampMesh, createUnitBoxMesh, MeshHandle } from "./meshes.js";
+import { drawExtended3dOverlays } from "./overlays3d.js";
+import { ParticleSystem } from "./particles.js";
+import { drawDetailedObstacle } from "./scenery_meshes.js";
 import { compileProgram, LINE_FRAG_SRC, LINE_VERT_SRC, MESH_FRAG_SRC, MESH_VERT_SRC } from "./shaders.js";
 
 const LANE_X = [-2.5, 0.0, 2.5];
@@ -15,6 +18,8 @@ export class TransitRenderer {
   private rampMesh: MeshHandle;
   private lineVao: WebGLVertexArrayObject;
   private lineBuf: WebGLBuffer;
+  private particles: ParticleSystem;
+  private lastTimeSec = 0;
   private showOverlays = true;
 
   private uVp: WebGLUniformLocation;
@@ -46,6 +51,7 @@ export class TransitRenderer {
     if (!lVao || !lBuf) throw new Error("Failed to create line buffers");
     this.lineVao = lVao;
     this.lineBuf = lBuf;
+    this.particles = new ParticleSystem(gl);
 
     this.uVp = gl.getUniformLocation(this.meshProg, "u_vp")!;
     this.uModel = gl.getUniformLocation(this.meshProg, "u_model")!;
@@ -207,9 +213,9 @@ export class TransitRenderer {
       );
     }
 
-    // 4. Render obstacles
+    // 4. Render detailed articulated obstacles
     for (const ob of frame.obstacles) {
-      this.drawObstacle(ob);
+      drawDetailedObstacle(ob, timeSec, (c, s, col, em) => this.drawBox(c, s, col, em));
     }
 
     // 5. Render rotating octagonal FluxCoins
@@ -230,50 +236,14 @@ export class TransitRenderer {
     // 6. Render articulated Kestrel-04 exo-runner
     this.drawRunner(frame);
 
-    // 7. Render 3D prediction overlays (planned trajectory ribbon + reachable lane bands)
+    // 7. Render GPU thruster, coin, and near-miss particle bursts
+    const dt = this.lastTimeSec > 0 ? Math.min(0.05, Math.max(0.001, timeSec - this.lastTimeSec)) : 0.016;
+    this.lastTimeSec = timeSec;
+    this.particles.updateAndDraw(frame, dt, vp);
+
+    // 8. Render 3D prediction overlays (planned trajectory ribbon + capsule bounds + arrival gates)
     if (this.showOverlays) {
       this.renderOverlays(frame, vp);
-    }
-  }
-
-  private drawObstacle(ob: Obstacle): void {
-    const min = ob.bounds.min;
-    const max = ob.bounds.max;
-    const center = {
-      x: 0.5 * (min.x + max.x),
-      y: 0.5 * (min.y + max.y),
-      z: 0.5 * (min.z + max.z),
-    };
-    const size = {
-      x: Math.max(0.1, max.x - min.x),
-      y: Math.max(0.1, max.y - min.y),
-      z: Math.max(0.1, max.z - min.z),
-    };
-
-    switch (ob.kind) {
-      case "LowHurdle":
-        this.drawBox(center, size, [0.92, 0.34, 0.18], [0.25, 0.05, 0.02]);
-        break;
-      case "HighGantry":
-        this.drawBox(center, size, [0.96, 0.74, 0.16], [0.22, 0.15, 0.02]);
-        // Support legs flanking the lane
-        this.drawBox({ x: min.x + 0.08, y: min.y * 0.5, z: center.z }, { x: 0.14, y: min.y, z: size.z }, [0.35, 0.4, 0.48], [0, 0, 0]);
-        this.drawBox({ x: max.x - 0.08, y: min.y * 0.5, z: center.z }, { x: 0.14, y: min.y, z: size.z }, [0.35, 0.4, 0.48], [0, 0, 0]);
-        break;
-      case "ExpressTram":
-        this.drawBox(center, size, [0.16, 0.62, 0.88], [0.03, 0.12, 0.22]);
-        // Front headlight strip
-        this.drawBox({ x: center.x, y: min.y + 0.55, z: min.z - 0.02 }, { x: size.x * 0.78, y: 0.22, z: 0.05 }, [1.0, 0.96, 0.72], [0.9, 0.85, 0.4]);
-        break;
-      case "FreightCar":
-        this.drawBox(center, size, [0.76, 0.34, 0.28], [0.12, 0.04, 0.03]);
-        break;
-      case "SweepDrone":
-        this.drawBox(center, size, [0.88, 0.22, 0.64], [0.42, 0.06, 0.28]);
-        break;
-      default:
-        this.drawBox(center, size, [0.38, 0.45, 0.56], [0.03, 0.04, 0.06]);
-        break;
     }
   }
 
@@ -357,6 +327,12 @@ export class TransitRenderer {
         this.drawLines(verts, col, gl.LINE_STRIP);
       }
     }
+
+    drawExtended3dOverlays(
+      frame,
+      (coords, color, mode) => this.drawLines(coords, color, mode),
+      gl.LINES,
+    );
   }
 
   private drawLines(
