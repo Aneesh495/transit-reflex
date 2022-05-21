@@ -339,6 +339,15 @@ input[type="number"] {
   background: #05080f;
 }
 
+#telemetry-chart {
+  width: 100%;
+  height: 96px;
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  background: #080f1c;
+  margin-bottom: 10px;
+}
+
 .slider-label {
   display: flex;
   flex-direction: column;
