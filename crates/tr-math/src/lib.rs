@@ -1,8 +1,11 @@
 //! Deterministic 3D math, interval arithmetic, swept capsule geometry,
 //! occlusion raycasting, and reproducible PRNG primitives for Transit Reflex.
 
+pub mod bspline_path;
+pub mod bvh_broadphase;
 pub mod clock;
 pub mod geometry;
+pub mod hypothesis_test;
 pub mod interval;
 pub mod polyhedron;
 pub mod ray;
@@ -11,8 +14,14 @@ pub mod spatial;
 pub mod stats;
 pub mod vec;
 
+pub use bspline_path::{ArcLengthSample, CorridorSpline, FrenetFrame};
+pub use bvh_broadphase::{AabbBvh, BvhItem};
 pub use clock::{TickClock, DT_DEN, DT_NUM, DT_SECS};
 pub use geometry::{swept_capsule_vs_aabb, Aabb3, Capsule3, SweptHit};
+pub use hypothesis_test::{
+    benjamini_hochberg_fdr, kolmogorov_smirnov_two_sample, mann_whitney_u_test,
+    KolmogorovSmirnovReport, MannWhitneyReport,
+};
 pub use interval::{Box3Interval, Interval};
 pub use polyhedron::{cubic_hermite_vec3, sample_hermite_arc, Fixed32_32, FixedVec3, RampWedge3};
 pub use ray::{FrustumSensor, OcclusionResult, Ray3};
