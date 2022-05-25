@@ -1,8 +1,10 @@
 use tr_math::{
-    capsule_vs_capsule_clearance, cosine_ease_interval, cubic_hermite_vec3, derive_seed,
-    paired_bootstrap_diff_ci, summarize_quantiles, swept_capsule_vs_aabb, swept_capsule_vs_capsule,
-    Aabb3, BinomialConfidence, Box3Interval, Capsule3, Fixed32_32, FixedVec3, FrustumPlanes,
-    FrustumSensor, Interval, LongitudinalBucket, Mat4, RampWedge3, SplitMix64, TickClock, Vec3,
+    benjamini_hochberg_fdr, capsule_vs_capsule_clearance, cosine_ease_interval, cubic_hermite_vec3,
+    derive_seed, kolmogorov_smirnov_two_sample, mann_whitney_u_test, paired_bootstrap_diff_ci,
+    summarize_quantiles, swept_capsule_vs_aabb, swept_capsule_vs_capsule, Aabb3, AabbBvh,
+    BinomialConfidence, Box3Interval, BvhItem, Capsule3, CorridorSpline, Fixed32_32, FixedVec3,
+    FrustumPlanes, FrustumSensor, Interval, LongitudinalBucket, Mat4, RampWedge3, Ray3, SplitMix64,
+    TickClock, Vec3,
 };
 
 #[test]
@@ -132,4 +134,33 @@ fn fixed_point_and_statistical_helpers_are_accurate() {
     assert!((q.p50 - 3.0).abs() < 1e-9);
     let (diff, lo, hi) = paired_bootstrap_diff_ci(&[10.0, 12.0, 11.0], &[5.0, 6.0, 5.0], 400, 7);
     assert!(diff > 5.0 && lo <= diff && diff <= hi);
+
+    let spline = CorridorSpline::from_control_points(
+        vec![Vec3::ZERO, Vec3::new(0.5, 0.5, 10.0), Vec3::new(0.0, 0.0, 20.0)],
+        16,
+    );
+    assert!(spline.total_length_m > 20.0);
+    let fr = spline.frenet_at_distance(spline.total_length_m * 0.5);
+    assert!(fr.tangent.z > 0.5);
+
+    let mw = mann_whitney_u_test(&[10.0, 11.0, 12.0, 13.0, 14.0], &[1.0, 2.0, 3.0, 4.0, 5.0]);
+    assert!(mw.p_value_approx < 0.02 && mw.effect_size_cohen_d > 3.0);
+    let ks = kolmogorov_smirnov_two_sample(&[10.0, 11.0, 12.0, 13.0], &[1.0, 2.0, 3.0, 4.0]);
+    assert!(ks.d_statistic > 0.9);
+    let fdr = benjamini_hochberg_fdr(&[0.01, 0.04, 0.25], 0.05);
+    assert_eq!(fdr.len(), 3);
+
+    let bvh = AabbBvh::build(
+        (0..20u64)
+            .map(|i| BvhItem {
+                id: i + 1,
+                bounds: Aabb3::new(Vec3::new(-1.0, 0.0, (i as f64) * 5.0), Vec3::new(1.0, 2.0, (i as f64) * 5.0 + 1.0)),
+            })
+            .collect(),
+    );
+    assert_eq!(bvh.len(), 20);
+    let hits = bvh.query_aabb(Aabb3::new(Vec3::new(-0.5, 0.5, 14.5), Vec3::new(0.5, 1.5, 21.0)));
+    assert!(hits.contains(&4) && hits.contains(&5));
+    let ray_hit = bvh.raycast(Ray3::from_to(Vec3::new(0.0, 1.0, -2.0), Vec3::new(0.0, 1.0, 10.0)), 50.0).unwrap();
+    assert_eq!(ray_hit.0, 1);
 }
