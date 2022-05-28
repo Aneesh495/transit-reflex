@@ -1,9 +1,11 @@
 use tr_math::{Aabb3, Vec3};
 use tr_world::{
-    generate_viaduct_bays, step_world, Action, CoinOpportunityAudit, CoinPlacementKind,
-    CollisionReviewBuffer, DifficultyStratum, EventLedger, FluxCoin, KinematicEnvelope, Lane,
-    Obstacle, ObstacleKind, OneWayFork, Posture, RunnerPose, SurfaceKind, SurfaceSegment,
-    ThemeLightingProfile, ThemeVariant, WorldCheckpoint, WorldConfig, WorldState,
+    build_motion_profile_table, compute_atmosphere_lut, generate_catenary_spans,
+    generate_viaduct_bays, minimum_reaction_distance_m, runner_specific_energy, step_world, Action,
+    CameraRigState, CoinOpportunityAudit, CoinPlacementKind, CollisionReviewBuffer,
+    DifficultyStratum, EventLedger, FluxCoin, KinematicEnvelope, Lane, Obstacle, ObstacleKind,
+    OneWayFork, Posture, RunnerPose, SurfaceKind, SurfaceSegment, ThemeLightingProfile,
+    ThemeVariant, WorldCheckpoint, WorldConfig, WorldState,
 };
 
 #[test]
@@ -208,4 +210,17 @@ fn collision_review_buffer_and_opportunity_audit_work() {
         ledger.record(ev.clone());
     }
     assert!(ledger.to_csv().starts_with("index,kind,tick,detail"));
+
+    let mut rig = CameraRigState::default();
+    rig.step(Vec3::new(1.5, 0.0, 26.0), true, &cfg2, cfg2.dt_secs);
+    assert!(rig.fov_deg > 62.0 && rig.shake_amplitude > 0.0);
+    let lut = compute_atmosphere_lut(ThemeVariant::FrostConduit, 120.0, 10);
+    assert_eq!(lut.len(), 10);
+    let cat = generate_catenary_spans(0.0, 48.0, 12.0, ThemeVariant::AmberYard);
+    assert!(cat.len() >= 4);
+
+    let prof = build_motion_profile_table(&cfg2);
+    assert!(prof.peak_jump_height_m > 1.5 && prof.jump_flight_ticks > 20);
+    assert!(minimum_reaction_distance_m(22.0, -20.0, 10, &cfg2) > 5.0);
+    assert!(runner_specific_energy(Vec3::new(0.0, 1.0, 0.0), Vec3::new(0.0, 0.0, 20.0), &cfg2) > 200.0);
 }
