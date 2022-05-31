@@ -1,7 +1,7 @@
 use tr_gen::{
     audit_chunk_stream, audit_composite_suite, audit_handoff_chain, build_pattern_chunk,
-    catalog_pattern_matrix, classify_failure, ChunkGenerator, FailureTaxonomy, PatternKind,
-    ViabilityProver,
+    catalog_pattern_matrix, classify_failure, compile_motif_corpus, ChunkGenerator,
+    CorridorMotifKind, FailureTaxonomy, PatternKind, ViabilityProver,
 };
 use tr_world::{DifficultyStratum, WorldConfig};
 
@@ -106,4 +106,13 @@ fn chunk_stream_audit_has_zero_lead_time_violations() {
     assert_eq!(composite.scenarios.len(), 8);
     assert_eq!(composite.certified_count, 8, "all 8 composite scenarios must certify: {:?}", composite);
     assert_eq!(composite.dual_feasible_count, 8, "all 8 composite scenarios must be dual feasible");
+
+    let (motif_chunks, fp) = compile_motif_corpus(
+        CorridorMotifKind::ExpressBypassSiding,
+        777,
+        DifficultyStratum::DualFeasible,
+        &cfg,
+    );
+    assert_eq!(motif_chunks.len(), 3);
+    assert_eq!(fp.certified_survival_chunks, 3);
 }
