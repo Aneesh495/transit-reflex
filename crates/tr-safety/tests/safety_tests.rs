@@ -1,6 +1,7 @@
+use tr_math::{Aabb3, Vec3};
 use tr_safety::{
     abstract_state_in_domain, audit_regulator_edges, check_domain_scope, compute_viability_kernel,
-    run_boundary_manifold_fuzz, verify_inductive_tube, AbstractState, OutOfScopeReason,
+    run_boundary_manifold_fuzz, verify_inductive_tube, AbstractState, OutOfScopeReason, Zonotope3,
 };
 use tr_world::{Action, DifficultyStratum, ThemeVariant, WorldConfig, WorldState};
 
@@ -53,4 +54,10 @@ fn inductive_tube_verifier_encloses_multi_step_trajectory() {
     let fuzz = run_boundary_manifold_fuzz(1000, 777, &cfg);
     assert_eq!(fuzz.iterations, 1000);
     assert_eq!(fuzz.false_safe_violations, 0);
+
+    let z0 = Zonotope3::from_center_radius(Vec3::new(0.0, 0.0, 0.0), Vec3::new(0.1, 0.05, 0.1));
+    let z1 = z0.propagate_linear(Vec3::new(0.0, 0.0, 20.0), Vec3::new(0.2, 0.0, 0.5), 0.1);
+    let far_box = Aabb3::new(Vec3::new(-0.9, 0.0, 8.0), Vec3::new(0.9, 1.5, 9.0));
+    assert!(z1.strictly_clears_aabb(far_box, cfg.capsule_radius, cfg.standing_height));
+    assert!(z1.separation_from_aabb(far_box) > 4.0);
 }
