@@ -1,7 +1,7 @@
 use tr_math::{Aabb3, Vec3};
 use tr_obs::{
-    estimate_lane_optical_flow, render_pixel_frame, AlphaBetaPixelTracker, LatencyBuffer, ObsError,
-    PixelVisionDecoder, StructuredObs,
+    estimate_lane_optical_flow, extract_depth_contours, render_pixel_frame, AlphaBetaPixelTracker,
+    LatencyBuffer, ObsError, PixelVisionDecoder, StructuredObs,
 };
 use tr_world::{
     step_world, Action, DifficultyStratum, Lane, Obstacle, ObstacleKind, ThemeVariant, WorldConfig,
@@ -120,5 +120,7 @@ fn pixel_vision_decoder_is_invariant_across_all_theme_skins() {
     let frame2 = render_pixel_frame(&w);
     let flow = estimate_lane_optical_flow(&frame, &frame2);
     assert!(flow.lane_edge_energy[Lane::CENTER.index()] > 0.0);
+    let contours = extract_depth_contours(&frame);
+    assert!(!contours.contours.is_empty());
     let _ = Action::None;
 }
