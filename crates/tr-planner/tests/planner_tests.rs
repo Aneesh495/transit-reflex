@@ -3,8 +3,8 @@ use tr_obs::{render_pixel_frame, LatencyBuffer, StructuredObs};
 use tr_planner::{
     build_lane_arrival_schedule, compare_collect_vs_avoid, evaluate_pareto_frontier,
     measure_oracle_regret, obstacle_arrival_interval_secs, CbfSafetyShield, GreedyReflexBaseline,
-    ObservationAgent, OracleEvaluator, PixelFrameAgent, PlannerConfig, PolicyMode,
-    PrivilegedOracle, SafeTimedPlanner,
+    MctsConfig, MctsSafetyPlanner, ObservationAgent, OracleEvaluator, PixelFrameAgent,
+    PlannerConfig, PolicyMode, PrivilegedOracle, SafeTimedPlanner,
 };
 use tr_world::{step_world, Action, DifficultyStratum, ThemeVariant, WorldConfig, WorldState};
 
@@ -171,4 +171,8 @@ fn route_comparator_and_regret_attribution_run_cleanly() {
     assert_eq!(sched.windows_by_lane.len(), 3);
     let pf = evaluate_pareto_frontier(&obs_sched, &cfg, PlannerConfig::survive_collect(), Action::None);
     assert!(!pf.candidates.is_empty());
+
+    let mut mcts = MctsSafetyPlanner::new(MctsConfig::default());
+    let (m_ok, _, m_ticks, _) = run_seed_with_agent(77, DifficultyStratum::Calm, 4, &mut mcts);
+    assert!(m_ok && m_ticks > 200);
 }
