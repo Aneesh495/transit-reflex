@@ -1,9 +1,10 @@
 use tr_learned::{
     collect_expert_dataset, compute_calibration, extract_features, run_dagger_refinement,
-    run_feature_ablation_suite, summarize_held_out_seeds, train_and_evaluate,
+    run_feature_ablation_suite, summarize_held_out_seeds, train_and_evaluate, LearnedEnsembleAgent,
 };
 use tr_math::{Aabb3, Vec3};
 use tr_obs::{LatencyBuffer, StructuredObs};
+use tr_planner::ObservationAgent;
 use tr_world::{DifficultyStratum, Lane, Obstacle, ObstacleKind, ThemeVariant, WorldConfig, WorldState};
 
 #[test]
@@ -67,4 +68,10 @@ fn adamw_training_logs_real_loss_reduction_and_evaluates_three_held_out_seeds() 
 
     let ab = run_feature_ablation_suite(11, 22, 4, &cfg);
     assert_eq!(ab.len(), 4);
+
+    let mut ens = LearnedEnsembleAgent::train_bagged([&[11], &[12], &[13]], 4, &cfg);
+    let w_ens = WorldState::new(33, DifficultyStratum::Standard, ThemeVariant::MagRailSector9, cfg.clone());
+    let obs_ens = StructuredObs::extract(&w_ens, vec![]).unwrap();
+    let dec = ens.decide(&obs_ens, &cfg);
+    assert!(dec.safe_action_slack_secs >= 0.0);
 }
