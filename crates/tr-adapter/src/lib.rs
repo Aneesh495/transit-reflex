@@ -2,8 +2,10 @@
 //! Public play pages, embedded promotional pages, and livestreams confer no automation access
 //! and are explicitly rejected by `TargetAuthorization::validate`.
 
+pub mod frame_bridge;
 pub mod subway_profile;
 
+pub use frame_bridge::{CaptureBridgeStats, PixelFrameBridge};
 pub use subway_profile::{
     official_target_matrix, AdapterCommandPacket, CorridorViewportCalib, TargetProfileDescriptor,
 };
