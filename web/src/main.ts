@@ -2,6 +2,7 @@ import { SoundEngine } from "./audio/synth.js";
 import { TransitClient } from "./net/client.js";
 import { BroadcastFrame } from "./types.js";
 import { DiagnosticsInspector } from "./ui/adapter_panel.js";
+import { CameraControlsUi } from "./ui/camera_telemetry.js";
 import { TelemetryChartPanel } from "./ui/charts.js";
 import { HudController } from "./ui/hud.js";
 import { InspectorPanels } from "./ui/panels.js";
@@ -16,6 +17,7 @@ function boot(): void {
   const chartEl = document.getElementById("telemetry-chart") as HTMLCanvasElement | null;
   const telemetryChart = chartEl ? new TelemetryChartPanel(chartEl) : null;
   const diagInspector = new DiagnosticsInspector("diagnostics-output");
+  const cameraUi = new CameraControlsUi("btn-camera-toggle", "decision-summary");
 
   let latestFrame: BroadcastFrame | null = null;
   let prevCoins = 0;
@@ -57,8 +59,10 @@ function boot(): void {
     latestFrame = frame;
 
     sound.updateRailHum(frame.player_vel.z, frame.alive && !frame.paused);
+    sound.updateSpatialFoley(frame);
     hud.update(frame, renderFps);
     telemetryChart?.pushFrame(frame, renderFps);
+    cameraUi.updateDecisionSummary(frame);
   }, showError);
 
   new InspectorPanels(client, () => latestFrame);
@@ -106,6 +110,9 @@ function boot(): void {
     } else if (ev.key === "Tab") {
       ev.preventDefault();
       void client.sendCommand({ type: "toggle_agent", enabled: null });
+    } else if (k === "c") {
+      ev.preventDefault();
+      cameraUi.syncCameraLabel(renderer.cycleCameraMode());
     }
   });
 
@@ -135,6 +142,10 @@ function boot(): void {
     overlaysOn = !overlaysOn;
     renderer.setShowOverlays(overlaysOn);
     overlayBtn.textContent = overlaysOn ? "Overlays: ON" : "Overlays: OFF";
+  });
+
+  document.getElementById("btn-camera-toggle")?.addEventListener("click", () => {
+    cameraUi.syncCameraLabel(renderer.cycleCameraMode());
   });
 
   const audioBtn = document.getElementById("btn-audio-toggle")!;
