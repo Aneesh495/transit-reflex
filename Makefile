@@ -1,4 +1,4 @@
-SHELL := /bin/zsh
+SHELL := /bin/sh
 CARGO ?= cargo
 NPM ?= npm
 DOT ?= dot
@@ -63,7 +63,8 @@ docs:
 		fi; \
 	done
 
-release: test docs acceptance verify
+release: test docs acceptance
+	$(MAKE) verify
 	@echo "Release verification pipeline completed."
 
 clean:
