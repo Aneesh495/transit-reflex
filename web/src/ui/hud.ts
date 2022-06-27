@@ -79,7 +79,7 @@ export class HudController {
       this.elCrashBanner.classList.add("hidden");
     }
 
-    this.btnAgent.textContent = frame.agent_enabled ? "Agent: ON (Tab)" : "Agent: OFF (Tab)";
+    this.btnAgent.textContent = frame.agent_enabled ? "Agent: ON (G)" : "Agent: OFF (G)";
     this.btnAgent.className = frame.agent_enabled ? "primary" : "";
     this.btnPause.textContent = frame.paused ? "Resume (P)" : "Pause (P)";
     this.btnPause.className = frame.paused ? "active-warn" : "";

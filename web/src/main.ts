@@ -107,7 +107,7 @@ function boot(): void {
     } else if (k === "r") {
       ev.preventDefault();
       void client.sendCommand({ type: "restart" });
-    } else if (ev.key === "Tab") {
+    } else if (k === "g" && !ev.repeat && !ev.altKey && !ev.ctrlKey && !ev.metaKey) {
       ev.preventDefault();
       void client.sendCommand({ type: "toggle_agent", enabled: null });
     } else if (k === "c") {
