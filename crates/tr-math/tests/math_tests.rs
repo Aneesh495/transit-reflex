@@ -3,8 +3,8 @@ use tr_math::{
     derive_seed, kolmogorov_smirnov_two_sample, mann_whitney_u_test, paired_bootstrap_diff_ci,
     summarize_quantiles, swept_capsule_vs_aabb, swept_capsule_vs_capsule, Aabb3, AabbBvh,
     BinomialConfidence, Box3Interval, BvhItem, Capsule3, CorridorSpline, Fixed32_32, FixedVec3,
-    FrustumPlanes, FrustumSensor, Interval, LongitudinalBucket, Mat4, RampWedge3, Ray3, SplitMix64,
-    TickClock, Vec3,
+    FrustumPlanes, FrustumSensor, Interval, LongitudinalBucket, Mat4, MatrixF64, Quat, RampWedge3,
+    Ray3, SplitMix64, TickClock, Vec3,
 };
 
 #[test]
@@ -163,4 +163,20 @@ fn fixed_point_and_statistical_helpers_are_accurate() {
     assert!(hits.contains(&4) && hits.contains(&5));
     let ray_hit = bvh.raycast(Ray3::from_to(Vec3::new(0.0, 1.0, -2.0), Vec3::new(0.0, 1.0, 10.0)), 50.0).unwrap();
     assert_eq!(ray_hit.0, 1);
+
+    let spd = MatrixF64::from_vec(2, 2, vec![4.0, 1.0, 1.0, 3.0]).unwrap();
+    assert!(spd.cholesky().is_ok());
+    let eig = spd.symmetric_jacobi_eigenvalues(20).unwrap();
+    assert!(eig[0] > eig[1]);
+    let sol = spd.solve_linear(&[1.0, 2.0]).unwrap();
+    assert!((4.0 * sol[0] + sol[1] - 1.0).abs() < 1e-9);
+    let (q_qr, r_qr) = spd.qr_decompose().unwrap();
+    let rec = q_qr.mul(&r_qr).unwrap();
+    assert!((rec.get(0, 0) - 4.0).abs() < 1e-9);
+
+    let qa = Quat::from_axis_angle(Vec3::UNIT_Y, 0.4);
+    let qb = Quat::from_axis_angle(Vec3::UNIT_Y, 1.2);
+    let qs = qa.slerp(qb, 0.5);
+    let rv = qs.rotate_vec(Vec3::UNIT_Z);
+    assert!((rv.len() - 1.0).abs() < 1e-9);
 }
