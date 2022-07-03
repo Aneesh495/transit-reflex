@@ -7,7 +7,9 @@ pub mod clock;
 pub mod geometry;
 pub mod hypothesis_test;
 pub mod interval;
+pub mod matrix_ops;
 pub mod polyhedron;
+pub mod quat_camera;
 pub mod ray;
 pub mod rng;
 pub mod spatial;
@@ -23,7 +25,9 @@ pub use hypothesis_test::{
     KolmogorovSmirnovReport, MannWhitneyReport,
 };
 pub use interval::{Box3Interval, Interval};
+pub use matrix_ops::MatrixF64;
 pub use polyhedron::{cubic_hermite_vec3, sample_hermite_arc, Fixed32_32, FixedVec3, RampWedge3};
+pub use quat_camera::Quat;
 pub use ray::{FrustumSensor, OcclusionResult, Ray3};
 pub use rng::{derive_seed, Pcg64, SplitMix64};
 pub use spatial::{
