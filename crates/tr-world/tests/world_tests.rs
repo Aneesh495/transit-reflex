@@ -1,11 +1,11 @@
 use tr_math::{Aabb3, Vec3};
 use tr_world::{
-    build_motion_profile_table, compute_atmosphere_lut, generate_catenary_spans,
-    generate_viaduct_bays, minimum_reaction_distance_m, runner_specific_energy, step_world, Action,
-    CameraRigState, CoinOpportunityAudit, CoinPlacementKind, CollisionReviewBuffer,
-    DifficultyStratum, EventLedger, FluxCoin, KinematicEnvelope, Lane, Obstacle, ObstacleKind,
-    OneWayFork, Posture, RunnerPose, SurfaceKind, SurfaceSegment, ThemeLightingProfile,
-    ThemeVariant, WorldCheckpoint, WorldConfig, WorldState,
+    audit_480hz_substep_parity, build_motion_profile_table, compute_atmosphere_lut,
+    generate_catenary_spans, generate_viaduct_bays, minimum_reaction_distance_m,
+    runner_specific_energy, step_world, Action, CameraRigState, CoinOpportunityAudit,
+    CoinPlacementKind, CollisionReviewBuffer, DifficultyStratum, EventLedger, FluxCoin,
+    KinematicEnvelope, Lane, Obstacle, ObstacleKind, OneWayFork, Posture, RunnerPose, SurfaceKind,
+    SurfaceSegment, ThemeLightingProfile, ThemeVariant, WorldCheckpoint, WorldConfig, WorldState,
 };
 
 #[test]
@@ -223,4 +223,8 @@ fn collision_review_buffer_and_opportunity_audit_work() {
     assert!(prof.peak_jump_height_m > 1.5 && prof.jump_flight_ticks > 20);
     assert!(minimum_reaction_distance_m(22.0, -20.0, 10, &cfg2) > 5.0);
     assert!(runner_specific_energy(Vec3::new(0.0, 1.0, 0.0), Vec3::new(0.0, 0.0, 20.0), &cfg2) > 200.0);
+
+    let w_sub = WorldState::new(11, DifficultyStratum::Calm, ThemeVariant::MagRailSector9, cfg2.clone());
+    let sub_rep = audit_480hz_substep_parity(&w_sub, &[Action::None; 15], &cfg2);
+    assert!(sub_rep.collision_verdict_agreed && sub_rep.max_position_drift_m < 0.05);
 }
