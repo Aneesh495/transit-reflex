@@ -10,6 +10,7 @@ pub mod event_log;
 pub mod kinematics_profile;
 pub mod kinematics_table;
 pub mod metrics;
+pub mod physics_substep;
 pub mod ring_history;
 pub mod scenery;
 pub mod world;
@@ -35,6 +36,7 @@ pub use kinematics_profile::{
 };
 pub use kinematics_table::KinematicEnvelope;
 pub use metrics::CoinOpportunityAudit;
+pub use physics_substep::{audit_480hz_substep_parity, SubstepParityReport};
 pub use ring_history::{CollisionReviewBuffer, ReviewFrame};
 pub use scenery::{generate_viaduct_bays, RunnerPose, ThemeLightingProfile, ViaductBay};
 pub use world::{
