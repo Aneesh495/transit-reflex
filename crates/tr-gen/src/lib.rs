@@ -6,6 +6,7 @@ pub mod diagnostics;
 pub mod grammar_corpus;
 pub mod overlap_graph;
 pub mod patterns;
+pub mod seed_census;
 pub mod taxonomy;
 pub mod viability;
 
@@ -17,5 +18,6 @@ pub use diagnostics::{audit_chunk_stream, catalog_pattern_matrix, ChunkBoundaryA
 pub use grammar_corpus::{compile_motif_corpus, CorpusFingerprint, CorridorMotifKind};
 pub use overlap_graph::{audit_handoff_chain, verify_chunk_handoff, ChunkHandoffEdge};
 pub use patterns::{build_pattern_chunk, ChunkWitness, PatternKind, TrackChunk};
+pub use seed_census::{run_seed_census, SeedCensusReport};
 pub use taxonomy::{classify_failure, FailureTaxonomy};
 pub use viability::{ChunkGenerator, ViabilityProver};
