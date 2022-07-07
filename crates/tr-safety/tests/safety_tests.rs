@@ -1,7 +1,9 @@
-use tr_math::{Aabb3, Vec3};
+use tr_math::{Aabb3, Vec2, Vec3};
 use tr_safety::{
-    abstract_state_in_domain, audit_regulator_edges, check_domain_scope, compute_viability_kernel,
-    run_boundary_manifold_fuzz, verify_inductive_tube, AbstractState, OutOfScopeReason, Zonotope3,
+    abstract_state_in_domain, audit_regulator_edges, certify_discrete_cbf_trace,
+    check_domain_scope, compute_viability_kernel, run_boundary_manifold_fuzz,
+    verify_inductive_tube, verify_longitudinal_safe_polytopes, AbstractState, ConvexPolygon2D,
+    HalfPlane2D, OutOfScopeReason, Zonotope3,
 };
 use tr_world::{Action, DifficultyStratum, ThemeVariant, WorldConfig, WorldState};
 
@@ -60,4 +62,15 @@ fn inductive_tube_verifier_encloses_multi_step_trajectory() {
     let far_box = Aabb3::new(Vec3::new(-0.9, 0.0, 8.0), Vec3::new(0.9, 1.5, 9.0));
     assert!(z1.strictly_clears_aabb(far_box, cfg.capsule_radius, cfg.standing_height));
     assert!(z1.separation_from_aabb(far_box) > 4.0);
+
+    let poly = ConvexPolygon2D::from_rect(0.0, 10.0, 0.0, 3.0)
+        .clip_half_plane(HalfPlane2D { a: 0.0, b: 1.0, c: 2.0 });
+    assert!((poly.area() - 20.0).abs() < 1e-6);
+    assert!(poly.interior_contains(Vec2::new(5.0, 1.0), 0.1));
+    let slices = verify_longitudinal_safe_polytopes(0.0, 12.0, 4, 0.0, 3.5, Some((0.0, 0.0, 0.25)));
+    assert_eq!(slices.len(), 4);
+    assert!(slices.iter().all(|s| !s.empty));
+
+    let cbf = certify_discrete_cbf_trace(&w, &[Action::None; 10], 0.3, 0.10, &cfg);
+    assert!(cbf.all_steps_certified && cbf.total_steps == 10);
 }

@@ -3,8 +3,10 @@
 
 pub mod abstraction;
 pub mod boundary_fuzzer;
+pub mod cbf_certificate;
 pub mod inductive;
 pub mod invariant;
+pub mod polytope_reach;
 pub mod reach_lattice;
 pub mod zonotope;
 
@@ -15,10 +17,16 @@ pub use zonotope::Zonotope3;
 pub use boundary_fuzzer::{
     run_boundary_manifold_fuzz, BoundaryFuzzReport, BoundaryHistogram,
 };
+pub use cbf_certificate::{
+    certify_discrete_cbf_trace, BarrierStepWitness, CbfSafetyCertificate,
+};
 pub use inductive::{abstract_state_in_domain, verify_inductive_tube, InductiveTubeResult};
 pub use invariant::{
     audit_regulator_edges, check_domain_scope, EdgeAuditReport, EdgeCategoryStats,
     OutOfScopeReason, RegulatorEdgeKind,
+};
+pub use polytope_reach::{
+    verify_longitudinal_safe_polytopes, ConvexPolygon2D, HalfPlane2D, PolytopeTubeSlice,
 };
 pub use reach_lattice::{
     compute_viability_kernel, ElevationBand, LatticeNode, ViabilityKernelReport,
