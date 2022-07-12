@@ -3,12 +3,15 @@
 //! and skin-independent pixel-frame rendering and decoding.
 
 pub mod depth_contour;
+pub mod hough_lanes;
 pub mod kalman_tracker;
 pub mod optical_flow;
 pub mod pixels;
 pub mod structured;
+pub mod tracker_eval;
 
 pub use depth_contour::{extract_depth_contours, ContourBlob, DepthContourFrame};
+pub use hough_lanes::{detect_hough_rail_lines, HoughLaneDetection, HoughRailLine};
 pub use kalman_tracker::{AlphaBetaPixelTracker, LaneTrack};
 pub use optical_flow::{
     estimate_lane_optical_flow, frame_luminance, sobel_edge_magnitude, OpticalFlowSummary,
@@ -20,3 +23,4 @@ pub use pixels::{
 pub use structured::{
     LatencyBuffer, ObsError, ObservedCoin, ObservedObstacle, StructuredObs,
 };
+pub use tracker_eval::{VisionTrackerEvalReport, VisionTrackerEvaluator};

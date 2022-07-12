@@ -1,7 +1,8 @@
 use tr_math::{Aabb3, Vec3};
 use tr_obs::{
-    estimate_lane_optical_flow, extract_depth_contours, render_pixel_frame, AlphaBetaPixelTracker,
-    LatencyBuffer, ObsError, PixelVisionDecoder, StructuredObs,
+    detect_hough_rail_lines, estimate_lane_optical_flow, extract_depth_contours,
+    render_pixel_frame, AlphaBetaPixelTracker, LatencyBuffer, ObsError, PixelVisionDecoder,
+    StructuredObs, VisionTrackerEvaluator,
 };
 use tr_world::{
     step_world, Action, DifficultyStratum, Lane, Obstacle, ObstacleKind, ThemeVariant, WorldConfig,
@@ -122,5 +123,15 @@ fn pixel_vision_decoder_is_invariant_across_all_theme_skins() {
     assert!(flow.lane_edge_energy[Lane::CENTER.index()] > 0.0);
     let contours = extract_depth_contours(&frame);
     assert!(!contours.contours.is_empty());
+
+    let hough = detect_hough_rail_lines(&frame, 6);
+    assert!(hough.corridor_symmetry_score >= 0.0 && hough.corridor_symmetry_score <= 1.0);
+
+    let gt_obs = StructuredObs::extract(&w, LatencyBuffer::new(cfg.control_latency_ticks).pending()).unwrap();
+    let mut teval = VisionTrackerEvaluator::default();
+    teval.record_step(&gt_obs, &sum, tracks);
+    let rep = teval.summarize();
+    assert_eq!(rep.frames_evaluated, 1);
+    assert!(rep.detection_recall > 0.5);
     let _ = Action::None;
 }
