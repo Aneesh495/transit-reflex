@@ -1,10 +1,11 @@
 use tr_gen::ChunkGenerator;
 use tr_obs::{render_pixel_frame, LatencyBuffer, StructuredObs};
 use tr_planner::{
-    build_lane_arrival_schedule, compare_collect_vs_avoid, evaluate_pareto_frontier,
-    measure_oracle_regret, obstacle_arrival_interval_secs, CbfSafetyShield, GreedyReflexBaseline,
-    MctsConfig, MctsSafetyPlanner, ObservationAgent, OracleEvaluator, PixelFrameAgent,
-    PlannerConfig, PolicyMode, PrivilegedOracle, SafeTimedPlanner,
+    analyze_coin_opportunity_dag, build_lane_arrival_schedule, compare_collect_vs_avoid,
+    evaluate_pareto_frontier, measure_oracle_regret, obstacle_arrival_interval_secs,
+    CbfSafetyShield, DpCorridorSolver, DpSolverConfig, GreedyReflexBaseline, MctsConfig,
+    MctsSafetyPlanner, ObservationAgent, OracleEvaluator, PixelFrameAgent, PlannerConfig,
+    PolicyMode, PrivilegedOracle, SafeTimedPlanner,
 };
 use tr_world::{step_world, Action, DifficultyStratum, ThemeVariant, WorldConfig, WorldState};
 
@@ -175,4 +176,10 @@ fn route_comparator_and_regret_attribution_run_cleanly() {
     let mut mcts = MctsSafetyPlanner::new(MctsConfig::default());
     let (m_ok, _, m_ticks, _) = run_seed_with_agent(77, DifficultyStratum::Calm, 4, &mut mcts);
     assert!(m_ok && m_ticks > 200);
+
+    let dag = analyze_coin_opportunity_dag(&obs_sched, &cfg);
+    assert!(dag.nodes.is_empty() || dag.max_reachable_coin_chain > 0);
+    let mut dp_solver = DpCorridorSolver::new(DpSolverConfig::default());
+    let (dp_ok, _, dp_ticks, _) = run_seed_with_agent(77, DifficultyStratum::Standard, 4, &mut dp_solver);
+    assert!(dp_ok && dp_ticks > 200);
 }
