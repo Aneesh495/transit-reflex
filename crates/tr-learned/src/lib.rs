@@ -2,18 +2,21 @@
 
 pub mod ablation;
 pub mod calibration;
+pub mod curriculum;
 pub mod ensemble_policy;
 pub mod features;
+pub mod linear_q_baseline;
 pub mod network;
 pub mod trainer;
 pub mod trajectory_scorer;
 
 pub use ablation::{run_feature_ablation_suite, AblationResultRow, FeatureMaskKind};
 pub use calibration::{compute_calibration, summarize_held_out_seeds, CalibrationReport, MultiSeedSummary};
+pub use curriculum::{train_with_curriculum, CurriculumReport, CurriculumStageLog};
 pub use ensemble_policy::{EnsembleInference, LearnedEnsembleAgent};
-pub use trajectory_scorer::{run_dagger_refinement, score_safe_candidates, CandidateRankings};
-
 pub use features::{extract_features, FEATURE_DIM};
+pub use linear_q_baseline::{LinearBaselineAgent, LinearQBaseline};
+pub use trajectory_scorer::{run_dagger_refinement, score_safe_candidates, CandidateRankings};
 pub use network::{
     evaluate_loss_acc, softmax, AdamW, LearnedModelArtifact, LearnedScorerNet, TrainingStepLog,
     HIDDEN_DIM, NUM_ACTIONS,
