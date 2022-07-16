@@ -1,6 +1,7 @@
 use tr_learned::{
     collect_expert_dataset, compute_calibration, extract_features, run_dagger_refinement,
-    run_feature_ablation_suite, summarize_held_out_seeds, train_and_evaluate, LearnedEnsembleAgent,
+    run_feature_ablation_suite, summarize_held_out_seeds, train_and_evaluate,
+    train_with_curriculum, LearnedEnsembleAgent, LinearBaselineAgent, LinearQBaseline,
 };
 use tr_math::{Aabb3, Vec3};
 use tr_obs::{LatencyBuffer, StructuredObs};
@@ -74,4 +75,13 @@ fn adamw_training_logs_real_loss_reduction_and_evaluates_three_held_out_seeds() 
     let obs_ens = StructuredObs::extract(&w_ens, vec![]).unwrap();
     let dec = ens.decide(&obs_ens, &cfg);
     assert!(dec.safe_action_slack_secs >= 0.0);
+
+    let ridge = LinearQBaseline::fit_closed_form(&[101, 102], 201, 0.5, &cfg).unwrap();
+    assert!(ridge.train_accuracy > 0.3 && ridge.val_accuracy > 0.25);
+    let mut lin_agent = LinearBaselineAgent::new(ridge);
+    assert!(lin_agent.decide(&obs_ens, &cfg).safe_action_slack_secs >= 0.0);
+
+    let curr = train_with_curriculum(42, 201, 3, &cfg);
+    assert_eq!(curr.stages.len(), 3);
+    assert!(curr.final_val_loss <= curr.initial_val_loss);
 }
