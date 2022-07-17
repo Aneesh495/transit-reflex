@@ -1,7 +1,8 @@
+use tr_math::Vec3;
 use tr_replay::{
-    audit_soak_continuity, decode_binary_replay, diff_replay_bundles, encode_binary_replay,
-    rle_decode_actions, rle_encode_actions, ReplayBundle, ReplaySeekIndex,
-    SessionLifecycleCounters, SoakSegmentRecord,
+    audit_soak_continuity, crc32_ieee, decode_binary_replay, diff_replay_bundles,
+    encode_binary_replay, rle_decode_actions, rle_encode_actions, DeltaSnapshotStream,
+    ReplayBundle, ReplaySeekIndex, SessionLifecycleCounters, SoakSegmentRecord,
 };
 use tr_world::{DifficultyStratum, ThemeVariant, WorldConfig};
 
@@ -101,4 +102,12 @@ fn rle_action_codec_round_trips_exact_ticks() {
     assert!(idx.lookup_anchor_before(250).unwrap().tick <= 250);
     let diff = diff_replay_bundles(&bundle, &bundle);
     assert!(diff.shared_seed && diff.total_action_diffs == 0);
+
+    assert_ne!(crc32_ieee(b"transit-reflex"), 0);
+    let mut ds = DeltaSnapshotStream::new(Vec3::ZERO, 16);
+    for t in 1..=20u64 {
+        ds.push_step(t, Vec3::new(0.0, 0.0, (t as f64) * 0.35), 0, true, true, false);
+    }
+    let (cnt, rec_pos) = ds.verify_and_reconstruct().unwrap();
+    assert!(cnt <= 16 && (rec_pos.z - 7.0).abs() < 0.02);
 }
