@@ -1,7 +1,9 @@
+pub mod audit_rules;
 pub mod differential_oracle;
 pub mod independent_physics;
 pub mod neg_controls_ext;
 
+pub use audit_rules::{evaluate_compliance_checklist, AuditRuleVerdict, ComplianceChecklistReport};
 pub use differential_oracle::{audit_differential_stability, NumericalStabilityReport};
 pub use independent_physics::{verify_independent_kinematics, IndependentPhysicsAudit};
 pub use neg_controls_ext::run_extended_negative_controls;
