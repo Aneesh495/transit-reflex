@@ -1,9 +1,9 @@
 use tr_adapter::{
-    official_target_matrix, AdapterHandshake, AdapterRejectionReason, CorridorViewportCalib,
-    LocalTargetAdapter, PixelFrameBridge, TargetAuthorization, TargetCoverageStatus,
-    ADAPTER_PROTOCOL_VERSION,
+    official_target_matrix, AdapterCommandPacket, AdapterHandshake, AdapterProtocolSession,
+    AdapterRejectionReason, CorridorViewportCalib, LocalTargetAdapter, PixelFrameBridge,
+    TargetAuthorization, TargetCoverageStatus, ADAPTER_PROTOCOL_VERSION,
 };
-use tr_world::{Lane, WorldConfig};
+use tr_world::{Action, Lane, WorldConfig};
 
 #[test]
 fn public_web_and_livestream_targets_are_rejected() {
@@ -43,4 +43,16 @@ fn public_web_and_livestream_targets_are_rejected() {
     bridge.ingest_rgb_frame(1, 160, 120, &buf).unwrap();
     assert_eq!(bridge.queued_len(), 1);
     assert!(bridge.pop_next().is_some());
+
+    let pkt = AdapterCommandPacket {
+        tick: 10,
+        target_build_id: "local-testbed-0.1".into(),
+        action: Action::Jump,
+        hold_ms: 16,
+    };
+    let mut proto = AdapterProtocolSession::default();
+    let frame_bytes = AdapterProtocolSession::encode_packet(1, &pkt);
+    let parsed = proto.decode_and_accept(&frame_bytes).unwrap();
+    assert_eq!(parsed.action, Action::Jump);
+    assert!(proto.decode_and_accept(&frame_bytes).is_err());
 }
