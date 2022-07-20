@@ -1,4 +1,5 @@
 use tr_planner::PolicyMode;
+use tr_server::metrics_prom::render_prometheus_metrics;
 use tr_server::session::{LiveSession, SessionCommand};
 use tr_server::telemetry_stream::{
     build_adapter_status_payload, build_composite_suite_payload, build_safety_audit_payload,
@@ -60,4 +61,7 @@ fn live_session_handles_pause_resume_checkpoint_and_replay_export() {
     assert_eq!(adapter.targets.len(), 3);
     let composite = build_composite_suite_payload(77, &cfg);
     assert_eq!(composite.certified_count, 8);
+
+    let metrics = render_prometheus_metrics(&sess);
+    assert!(metrics.contains("transit_reflex_tick_total 10"));
 }

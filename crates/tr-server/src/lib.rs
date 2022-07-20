@@ -2,6 +2,7 @@
 //! for Transit Reflex Arena and Live modes.
 
 pub mod http;
+pub mod metrics_prom;
 pub mod session;
 pub mod telemetry_stream;
 pub mod ws;
@@ -279,6 +280,20 @@ fn handle_connection(
             };
             let rep = telemetry_stream::build_ablation_payload(seed, &cfg);
             write_json_response(&mut stream, 200, &rep)
+        }
+        ("GET", "/metrics") => {
+            let text = {
+                let guard = session.lock().map_err(|_| std::io::ErrorKind::Other)?;
+                metrics_prom::render_prometheus_metrics(&guard)
+            };
+            write_http_response(
+                &mut stream,
+                200,
+                "OK",
+                "text/plain; version=0.0.4; charset=utf-8",
+                &[],
+                text.as_bytes(),
+            )
         }
         ("GET", path) => serve_static(&mut stream, &static_dir, path),
         _ => write_json_response(
