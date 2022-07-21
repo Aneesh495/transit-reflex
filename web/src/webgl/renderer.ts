@@ -4,6 +4,7 @@ import { CameraMode, CameraRig } from "./camera_rig.js";
 import { createPrismMesh, createRampMesh, createUnitBoxMesh, MeshHandle } from "./meshes.js";
 import { drawExtended3dOverlays } from "./overlays3d.js";
 import { ParticleSystem } from "./particles.js";
+import { MaterialBank } from "./pbr_materials.js";
 import { drawProceduralCityscape } from "./procedural_city.js";
 import { drawDetailedObstacle } from "./scenery_meshes.js";
 import { compileProgram, LINE_FRAG_SRC, LINE_VERT_SRC, MESH_FRAG_SRC, MESH_VERT_SRC } from "./shaders.js";
@@ -21,6 +22,7 @@ export class TransitRenderer {
   private lineVao: WebGLVertexArrayObject;
   private lineBuf: WebGLBuffer;
   private particles: ParticleSystem;
+  private materials: MaterialBank;
   private cameraRig = new CameraRig();
   private lastTimeSec = 0;
   private showOverlays = true;
@@ -55,6 +57,7 @@ export class TransitRenderer {
     this.lineVao = lVao;
     this.lineBuf = lBuf;
     this.particles = new ParticleSystem(gl);
+    this.materials = new MaterialBank(gl);
 
     this.uVp = gl.getUniformLocation(this.meshProg, "u_vp")!;
     this.uModel = gl.getUniformLocation(this.meshProg, "u_model")!;
@@ -79,6 +82,10 @@ export class TransitRenderer {
 
   public cycleCameraMode(): CameraMode {
     return this.cameraRig.cycleMode();
+  }
+
+  public hasHazardMaterialTexture(): boolean {
+    return this.materials.getHazardTexture() !== null;
   }
 
   public resize(width: number, height: number): void {
