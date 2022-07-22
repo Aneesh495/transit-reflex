@@ -1,9 +1,19 @@
+import { ExperimentLabController } from "./experiment_lab.js";
+
 /** Inspector tab controller for Safety Invariant Audits, Target Coverage (SYBO ToS), and Ablations. */
 export class DiagnosticsInspector {
   private outEl: HTMLElement | null;
+  private experimentLab: ExperimentLabController;
 
   constructor(outputElementId: string) {
     this.outEl = document.getElementById(outputElementId);
+    this.experimentLab = new ExperimentLabController(outputElementId);
+    document.getElementById("btn-run-ablation")?.addEventListener("click", () => {
+      void this.experimentLab.runAblationSuite();
+    });
+    document.getElementById("btn-export-ablation")?.addEventListener("click", () => {
+      this.experimentLab.exportAblationCsv();
+    });
   }
 
   public async runSafetyAudit(): Promise<void> {
