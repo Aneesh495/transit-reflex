@@ -1,10 +1,11 @@
 use tr_math::{
-    benjamini_hochberg_fdr, capsule_vs_capsule_clearance, cosine_ease_interval, cubic_hermite_vec3,
-    derive_seed, kolmogorov_smirnov_two_sample, mann_whitney_u_test, paired_bootstrap_diff_ci,
-    summarize_quantiles, swept_capsule_vs_aabb, swept_capsule_vs_capsule, Aabb3, AabbBvh,
-    BinomialConfidence, Box3Interval, BvhItem, Capsule3, CorridorSpline, Fixed32_32, FixedVec3,
-    FrustumPlanes, FrustumSensor, Interval, LongitudinalBucket, Mat4, MatrixF64, Quat, RampWedge3,
-    Ray3, SplitMix64, TickClock, Vec3,
+    benjamini_hochberg_fdr, capsule_vs_capsule_clearance, chebyshev_nodes, cosine_ease_interval,
+    cubic_hermite_vec3, derive_seed, fit_polynomial_ridge, kolmogorov_smirnov_two_sample,
+    legendre_poly, mann_whitney_u_test, paired_bootstrap_diff_ci, richardson_derivative,
+    simpson_quadrature, summarize_quantiles, swept_capsule_vs_aabb, swept_capsule_vs_capsule,
+    Aabb3, AabbBvh, BinomialConfidence, Box3Interval, BvhItem, Capsule3, CorridorSpline,
+    Fixed32_32, FixedVec3, FrustumPlanes, FrustumSensor, Interval, LongitudinalBucket, Mat4,
+    MatrixF64, Quat, RampWedge3, Ray3, SplitMix64, TickClock, Vec3,
 };
 
 #[test]
@@ -179,4 +180,11 @@ fn fixed_point_and_statistical_helpers_are_accurate() {
     let qs = qa.slerp(qb, 0.5);
     let rv = qs.rotate_vec(Vec3::UNIT_Z);
     assert!((rv.len() - 1.0).abs() < 1e-9);
+
+    let fit = fit_polynomial_ridge(&[0.0, 1.0, 2.0, 3.0], &[1.0, 3.0, 5.0, 7.0], 2, 1e-6).unwrap();
+    assert!((fit.eval(1.5) - 4.0).abs() < 1e-4);
+    assert!((legendre_poly(2, 1.0) - 1.0).abs() < 1e-9);
+    assert_eq!(chebyshev_nodes(-1.0, 1.0, 4).len(), 4);
+    assert!((richardson_derivative(|x| x * x, 3.0, 0.01) - 6.0).abs() < 1e-7);
+    assert!((simpson_quadrature(|x| x * x, 0.0, 3.0, 8) - 9.0).abs() < 1e-7);
 }
