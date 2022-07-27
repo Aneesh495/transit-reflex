@@ -5,6 +5,7 @@ pub mod actions;
 pub mod biome_lighting;
 pub mod checkpoint;
 pub mod config;
+pub mod corridor_events;
 pub mod entities;
 pub mod event_log;
 pub mod kinematics_profile;
@@ -25,6 +26,7 @@ pub use config::{
     DifficultyStratum, ThemeVariant, WorldConfig, CORRIDOR_HALF_WIDTH, LANE_WIDTH, LANE_X,
     NUM_LANES,
 };
+pub use corridor_events::{ChunkActivityBin, EpisodeActivityProfiler};
 pub use entities::{
     CoinPlacementKind, FluxCoin, Lane, Obstacle, ObstacleKind, OneWayFork, SurfaceKind,
     SurfaceSegment,
