@@ -2,10 +2,11 @@ use tr_math::{Aabb3, Vec3};
 use tr_world::{
     audit_480hz_substep_parity, build_motion_profile_table, compute_atmosphere_lut,
     generate_catenary_spans, generate_viaduct_bays, minimum_reaction_distance_m,
-    runner_specific_energy, step_world, Action, CameraRigState, CoinOpportunityAudit,
-    CoinPlacementKind, CollisionReviewBuffer, DifficultyStratum, EventLedger, FluxCoin,
-    KinematicEnvelope, Lane, Obstacle, ObstacleKind, OneWayFork, Posture, RunnerPose, SurfaceKind,
-    SurfaceSegment, ThemeLightingProfile, ThemeVariant, WorldCheckpoint, WorldConfig, WorldState,
+    runner_specific_energy, step_world, Action, CameraRigState, ChunkActivityBin,
+    CoinOpportunityAudit, CoinPlacementKind, CollisionReviewBuffer, DifficultyStratum,
+    EpisodeActivityProfiler, EventLedger, FluxCoin, KinematicEnvelope, Lane, Obstacle,
+    ObstacleKind, OneWayFork, Posture, RunnerPose, SurfaceKind, SurfaceSegment,
+    ThemeLightingProfile, ThemeVariant, WorldCheckpoint, WorldConfig, WorldState,
 };
 
 #[test]
@@ -227,4 +228,14 @@ fn collision_review_buffer_and_opportunity_audit_work() {
     let w_sub = WorldState::new(11, DifficultyStratum::Calm, ThemeVariant::MagRailSector9, cfg2.clone());
     let sub_rep = audit_480hz_substep_parity(&w_sub, &[Action::None; 15], &cfg2);
     assert!(sub_rep.collision_verdict_agreed && sub_rep.max_position_drift_m < 0.05);
+
+    let mut profiler = EpisodeActivityProfiler::default();
+    let mut w_prof = WorldState::new(12, DifficultyStratum::Calm, ThemeVariant::MagRailSector9, cfg2.clone());
+    for tick_act in [Action::Jump, Action::None, Action::Roll, Action::LaneRight] {
+        let evs = step_world(&mut w_prof, tick_act);
+        profiler.record_world_tick(&w_prof, 24.0, &evs.events);
+    }
+    assert_eq!(profiler.total_ticks, 4);
+    assert!(profiler.to_csv().starts_with("chunk,ticks,standing"));
+    let _bin_check: Option<&ChunkActivityBin> = profiler.bins.get(&0);
 }
