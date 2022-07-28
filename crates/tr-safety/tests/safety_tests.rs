@@ -2,8 +2,8 @@ use tr_math::{Aabb3, Vec2, Vec3};
 use tr_safety::{
     abstract_state_in_domain, audit_regulator_edges, certify_discrete_cbf_trace,
     check_domain_scope, compute_viability_kernel, run_boundary_manifold_fuzz,
-    verify_inductive_tube, verify_longitudinal_safe_polytopes, AbstractState, ConvexPolygon2D,
-    HalfPlane2D, OutOfScopeReason, Zonotope3,
+    verify_escape_reachability_tree, verify_inductive_tube, verify_longitudinal_safe_polytopes,
+    AbstractState, ConvexPolygon2D, HalfPlane2D, OutOfScopeReason, Zonotope3,
 };
 use tr_world::{Action, DifficultyStratum, ThemeVariant, WorldConfig, WorldState};
 
@@ -73,4 +73,7 @@ fn inductive_tube_verifier_encloses_multi_step_trajectory() {
 
     let cbf = certify_discrete_cbf_trace(&w, &[Action::None; 10], 0.3, 0.10, &cfg);
     assert!(cbf.all_steps_certified && cbf.total_steps == 10);
+
+    let esc = verify_escape_reachability_tree(&w, 3, 5, &cfg);
+    assert!(esc.escape_exists && esc.surviving_leaf_paths > 0);
 }
