@@ -8,6 +8,7 @@ pub mod inductive;
 pub mod invariant;
 pub mod polytope_reach;
 pub mod reach_lattice;
+pub mod reachability_tree;
 pub mod zonotope;
 
 pub use abstraction::{
@@ -31,3 +32,4 @@ pub use polytope_reach::{
 pub use reach_lattice::{
     compute_viability_kernel, ElevationBand, LatticeNode, ViabilityKernelReport,
 };
+pub use reachability_tree::{verify_escape_reachability_tree, EscapeTreeAudit};
