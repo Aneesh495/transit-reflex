@@ -1,8 +1,8 @@
 use tr_math::{Aabb3, Vec3};
 use tr_obs::{
-    detect_hough_rail_lines, estimate_lane_optical_flow, extract_depth_contours,
+    detect_hough_rail_lines, estimate_lane_optical_flow, extract_depth_contours, extract_pixel_hog,
     render_pixel_frame, AlphaBetaPixelTracker, LatencyBuffer, ObsError, PixelVisionDecoder,
-    StructuredObs, VisionTrackerEvaluator,
+    StructuredObs, VisionTrackerEvaluator, HOG_DIM,
 };
 use tr_world::{
     step_world, Action, DifficultyStratum, Lane, Obstacle, ObstacleKind, ThemeVariant, WorldConfig,
@@ -133,5 +133,9 @@ fn pixel_vision_decoder_is_invariant_across_all_theme_skins() {
     let rep = teval.summarize();
     assert_eq!(rep.frames_evaluated, 1);
     assert!(rep.detection_recall > 0.5);
+
+    let hog = extract_pixel_hog(&frame);
+    assert_eq!(hog.pyramid_hog.len(), HOG_DIM);
+    assert!(hog.upper_lower_contrast_ratio >= 0.0);
     let _ = Action::None;
 }

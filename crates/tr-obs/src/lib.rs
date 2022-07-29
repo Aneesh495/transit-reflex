@@ -6,6 +6,7 @@ pub mod depth_contour;
 pub mod hough_lanes;
 pub mod kalman_tracker;
 pub mod optical_flow;
+pub mod pixel_features;
 pub mod pixels;
 pub mod structured;
 pub mod tracker_eval;
@@ -16,6 +17,7 @@ pub use kalman_tracker::{AlphaBetaPixelTracker, LaneTrack};
 pub use optical_flow::{
     estimate_lane_optical_flow, frame_luminance, sobel_edge_magnitude, OpticalFlowSummary,
 };
+pub use pixel_features::{extract_pixel_hog, PixelHogDescriptor, HOG_DIM};
 pub use pixels::{
     render_pixel_frame, PixelDetection, PixelFrame, PixelObsSummary, PixelVisionDecoder,
     SkinPalette, PIXEL_H, PIXEL_W,
