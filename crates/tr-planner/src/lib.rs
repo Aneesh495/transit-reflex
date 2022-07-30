@@ -6,6 +6,7 @@ pub mod cbf_shield;
 pub mod coin_graph;
 pub mod comparator;
 pub mod dp_grid_solver;
+pub mod horizon_bounds;
 pub mod mcts_planner;
 pub mod oracle;
 pub mod pixel_agent;
@@ -20,6 +21,12 @@ pub use cbf_shield::{obstacle_arrival_interval_secs, CbfSafetyShield, ShieldDiag
 pub use coin_graph::{analyze_coin_opportunity_dag, CoinDagAnalysis, CoinDagEdge, CoinDagNode};
 pub use comparator::{compare_collect_vs_avoid, measure_oracle_regret, RegretAttributionReport};
 pub use dp_grid_solver::{DpCorridorSolver, DpSolverConfig, DpValueSummary};
+pub use horizon_bounds::{
+    action_matches_escape_lane, analyze_fork_feasibility, certify_obstacle_reaction_bound,
+    compute_corridor_horizon_certificate, minimum_maneuver_duration_secs,
+    prove_coin_conflict_lower_bound, CoinConflictLowerBound, CorridorHorizonCertificate,
+    ForkFeasibilityWindow, ReactionBoundCertificate,
+};
 pub use mcts_planner::{MctsConfig, MctsSafetyPlanner};
 pub use trajectory_eval::{evaluate_pareto_frontier, ParetoFrontier, TrajectoryCandidate};
 pub use oracle::{PrivilegedOracle, RouteComparisonReport};

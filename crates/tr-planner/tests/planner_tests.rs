@@ -1,11 +1,12 @@
 use tr_gen::ChunkGenerator;
 use tr_obs::{render_pixel_frame, LatencyBuffer, StructuredObs};
 use tr_planner::{
-    analyze_coin_opportunity_dag, build_lane_arrival_schedule, compare_collect_vs_avoid,
-    evaluate_pareto_frontier, measure_oracle_regret, obstacle_arrival_interval_secs,
-    CbfSafetyShield, DpCorridorSolver, DpSolverConfig, GreedyReflexBaseline, MctsConfig,
-    MctsSafetyPlanner, ObservationAgent, OracleEvaluator, PixelFrameAgent, PlannerConfig,
-    PolicyMode, PrivilegedOracle, SafeTimedPlanner,
+    action_matches_escape_lane, analyze_coin_opportunity_dag, build_lane_arrival_schedule,
+    compare_collect_vs_avoid, compute_corridor_horizon_certificate, evaluate_pareto_frontier,
+    measure_oracle_regret, obstacle_arrival_interval_secs, CbfSafetyShield, DpCorridorSolver,
+    DpSolverConfig, GreedyReflexBaseline, MctsConfig, MctsSafetyPlanner, ObservationAgent,
+    OracleEvaluator, PixelFrameAgent, PlannerConfig, PolicyMode, PrivilegedOracle,
+    SafeTimedPlanner,
 };
 use tr_world::{step_world, Action, DifficultyStratum, ThemeVariant, WorldConfig, WorldState};
 
@@ -182,4 +183,15 @@ fn route_comparator_and_regret_attribution_run_cleanly() {
     let mut dp_solver = DpCorridorSolver::new(DpSolverConfig::default());
     let (dp_ok, _, dp_ticks, _) = run_seed_with_agent(77, DifficultyStratum::Standard, 4, &mut dp_solver);
     assert!(dp_ok && dp_ticks > 200);
+
+    let horizon_cert = compute_corridor_horizon_certificate(&obs_sched, &cfg);
+    assert!(horizon_cert.min_reaction_distance_m > 0.0);
+    assert_eq!(horizon_cert.lane_blocked_count.len(), 3);
+    let mut matches_any = false;
+    for a in Action::ALL {
+        if action_matches_escape_lane(a, obs_sched.target_lane, horizon_cert.recommended_escape_lane) {
+            matches_any = true;
+        }
+    }
+    assert!(matches_any);
 }
