@@ -1,7 +1,8 @@
 use tr_learned::{
     collect_expert_dataset, compute_calibration, extract_features, run_dagger_refinement,
-    run_feature_ablation_suite, summarize_held_out_seeds, train_and_evaluate,
-    train_with_curriculum, LearnedEnsembleAgent, LinearBaselineAgent, LinearQBaseline,
+    run_feature_ablation_suite, run_hyperparam_sweep, summarize_held_out_seeds, train_and_evaluate,
+    train_with_curriculum, HyperparamConfig, LearnedEnsembleAgent, LinearBaselineAgent,
+    LinearQBaseline,
 };
 use tr_math::{Aabb3, Vec3};
 use tr_obs::{LatencyBuffer, StructuredObs};
@@ -84,4 +85,10 @@ fn adamw_training_logs_real_loss_reduction_and_evaluates_three_held_out_seeds() 
     let curr = train_with_curriculum(42, 201, 3, &cfg);
     assert_eq!(curr.stages.len(), 3);
     assert!(curr.final_val_loss <= curr.initial_val_loss);
+
+    let grid = HyperparamConfig::default_grid(3, 42);
+    let sweep = run_hyperparam_sweep(&[101], 201, &[901], 3, 3, &grid[..2], &cfg);
+    assert_eq!(sweep.trials.len(), 2);
+    assert!(sweep.to_markdown_table().contains("| Config |"));
+    assert!(sweep.to_csv().starts_with("label,lr,weight_decay"));
 }

@@ -5,6 +5,7 @@ pub mod calibration;
 pub mod curriculum;
 pub mod ensemble_policy;
 pub mod features;
+pub mod hyperparam_sweep;
 pub mod linear_q_baseline;
 pub mod network;
 pub mod trainer;
@@ -15,6 +16,9 @@ pub use calibration::{compute_calibration, summarize_held_out_seeds, Calibration
 pub use curriculum::{train_with_curriculum, CurriculumReport, CurriculumStageLog};
 pub use ensemble_policy::{EnsembleInference, LearnedEnsembleAgent};
 pub use features::{extract_features, FEATURE_DIM};
+pub use hyperparam_sweep::{
+    run_hyperparam_sweep, HyperparamConfig, HyperparamSweepReport, SweepTrialResult,
+};
 pub use linear_q_baseline::{LinearBaselineAgent, LinearQBaseline};
 pub use trajectory_scorer::{run_dagger_refinement, score_safe_candidates, CandidateRankings};
 pub use network::{
