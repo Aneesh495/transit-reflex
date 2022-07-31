@@ -1,8 +1,9 @@
 use tr_math::Vec3;
 use tr_replay::{
-    audit_soak_continuity, crc32_ieee, decode_binary_replay, diff_replay_bundles,
-    encode_binary_replay, rle_decode_actions, rle_encode_actions, DeltaSnapshotStream,
-    ReplayBundle, ReplaySeekIndex, SessionLifecycleCounters, SoakSegmentRecord,
+    audit_replay_forensics, audit_soak_continuity, crc32_ieee, decode_binary_replay,
+    diff_replay_bundles, encode_binary_replay, rle_decode_actions, rle_encode_actions,
+    DeltaSnapshotStream, ReplayBundle, ReplaySeekIndex, SessionLifecycleCounters,
+    SoakSegmentRecord,
 };
 use tr_world::{DifficultyStratum, ThemeVariant, WorldConfig};
 
@@ -110,4 +111,8 @@ fn rle_action_codec_round_trips_exact_ticks() {
     }
     let (cnt, rec_pos) = ds.verify_and_reconstruct().unwrap();
     assert!(cnt <= 16 && (rec_pos.z - 7.0).abs() < 0.02);
+
+    let forensics = audit_replay_forensics(&bundle, 16).unwrap();
+    assert_eq!(forensics.total_ticks, bundle.total_ticks);
+    assert!(forensics.to_markdown().contains("Replay Forensics"));
 }
