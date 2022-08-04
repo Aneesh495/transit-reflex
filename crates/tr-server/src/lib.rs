@@ -4,6 +4,7 @@
 pub mod http;
 pub mod metrics_prom;
 pub mod session;
+pub mod session_recorder;
 pub mod telemetry_stream;
 pub mod ws;
 
@@ -280,6 +281,40 @@ fn handle_connection(
             };
             let rep = telemetry_stream::build_ablation_payload(seed, &cfg);
             write_json_response(&mut stream, 200, &rep)
+        }
+        ("GET", "/api/session/trace") => {
+            let jsonl = {
+                let guard = session.lock().map_err(|_| std::io::ErrorKind::Other)?;
+                guard.trace_recorder.to_jsonl()
+            };
+            write_http_response(
+                &mut stream,
+                200,
+                "OK",
+                "application/x-ndjson; charset=utf-8",
+                &[(
+                    "Content-Disposition",
+                    "attachment; filename=\"transit_reflex_trace.jsonl\"",
+                )],
+                jsonl.as_bytes(),
+            )
+        }
+        ("GET", "/api/session/trace.csv") => {
+            let csv = {
+                let guard = session.lock().map_err(|_| std::io::ErrorKind::Other)?;
+                guard.trace_recorder.to_csv()
+            };
+            write_http_response(
+                &mut stream,
+                200,
+                "OK",
+                "text/csv; charset=utf-8",
+                &[(
+                    "Content-Disposition",
+                    "attachment; filename=\"transit_reflex_trace.csv\"",
+                )],
+                csv.as_bytes(),
+            )
         }
         ("GET", "/metrics") => {
             let text = {

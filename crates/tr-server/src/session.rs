@@ -95,6 +95,7 @@ pub struct LiveSession {
     pub paused: bool,
     pub counters: SessionLifecycleCounters,
     pub review_buffer: CollisionReviewBuffer,
+    pub trace_recorder: crate::session_recorder::SessionTraceRecorder,
     pub last_applied_action: Action,
     pub last_decision: Option<PlannerDecision>,
     pub last_pixel_summary: Option<PixelObsSummary>,
@@ -151,6 +152,7 @@ impl LiveSession {
             paused: false,
             counters: SessionLifecycleCounters::default(),
             review_buffer: CollisionReviewBuffer::new(180),
+            trace_recorder: crate::session_recorder::SessionTraceRecorder::new(1800),
             last_applied_action: Action::None,
             last_decision: None,
             last_pixel_summary: None,
@@ -194,6 +196,11 @@ impl LiveSession {
 
     /// Processes a command from the UI or REST/WS endpoint.
     pub fn apply_command(&mut self, cmd: SessionCommand) -> Result<(), String> {
+        self.trace_recorder.record_command(
+            self.world.clock.tick,
+            self.wall_start_unix_ms,
+            format!("{:?}", cmd),
+        );
         match cmd {
             SessionCommand::Input { action } => {
                 let parsed = match action.as_str() {
@@ -273,6 +280,7 @@ impl LiveSession {
         self.latency = LatencyBuffer::new(self.config.control_latency_ticks);
         self.queued_human_actions.clear();
         self.review_buffer.clear();
+        self.trace_recorder.clear();
         self.recorded_actions.clear();
         self.recorded_checkpoints.clear();
         self.death_events.clear();
@@ -348,6 +356,14 @@ impl LiveSession {
 
         let out = step_world(&mut self.world, applied);
         self.review_buffer.push_step(&self.world, applied, &out);
+        let wall_secs = self.session_start.elapsed().as_secs_f64();
+        self.trace_recorder.record_step(
+            &self.world,
+            wall_secs,
+            applied,
+            out.min_obstacle_clearance,
+            out.state_hash.clone(),
+        );
 
         for ev in &out.events {
             match ev {
