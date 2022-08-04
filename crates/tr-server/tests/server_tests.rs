@@ -64,4 +64,7 @@ fn live_session_handles_pause_resume_checkpoint_and_replay_export() {
 
     let metrics = render_prometheus_metrics(&sess);
     assert!(metrics.contains("transit_reflex_tick_total 10"));
+    assert!(!sess.trace_recorder.steps.is_empty());
+    assert!(sess.trace_recorder.to_csv().starts_with("tick,real_elapsed_secs"));
+    assert!(!sess.trace_recorder.to_jsonl().is_empty());
 }
