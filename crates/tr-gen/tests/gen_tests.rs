@@ -1,7 +1,8 @@
 use tr_gen::{
     audit_chunk_stream, audit_composite_suite, audit_handoff_chain, build_pattern_chunk,
-    catalog_pattern_matrix, classify_failure, compile_motif_corpus, run_seed_census,
-    ChunkGenerator, CorridorMotifKind, FailureTaxonomy, PatternKind, ViabilityProver,
+    catalog_pattern_matrix, classify_failure, compile_motif_corpus, run_generator_stress_matrix,
+    run_seed_census, ChunkGenerator, CorridorMotifKind, FailureTaxonomy, PatternKind,
+    StressPointConfig, ViabilityProver,
 };
 use tr_world::{DifficultyStratum, WorldConfig};
 
@@ -119,4 +120,11 @@ fn chunk_stream_audit_has_zero_lead_time_violations() {
     let census = run_seed_census(100, DifficultyStratum::DualFeasible, 4, 3, &cfg);
     assert_eq!(census.total_chunks_sampled, 12);
     assert_eq!(census.dual_feasible_count, 12);
+
+    let pts = &StressPointConfig::default_matrix()[..3];
+    let stress = run_generator_stress_matrix(2026, 3, pts, &cfg);
+    assert_eq!(stress.outcomes.len(), 3);
+    assert_eq!(stress.total_lead_time_violations, 0);
+    assert!(stress.to_markdown_table().contains("| Stress Profile |"));
+    assert!(stress.to_csv().starts_with("label,stratum,latency_ticks"));
 }
