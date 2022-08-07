@@ -1,9 +1,10 @@
 use tr_math::{Aabb3, Vec2, Vec3};
 use tr_safety::{
-    abstract_state_in_domain, audit_regulator_edges, certify_discrete_cbf_trace,
-    check_domain_scope, compute_viability_kernel, run_boundary_manifold_fuzz,
-    verify_escape_reachability_tree, verify_inductive_tube, verify_longitudinal_safe_polytopes,
-    AbstractState, ConvexPolygon2D, HalfPlane2D, OutOfScopeReason, Zonotope3,
+    abstract_state_in_domain, audit_regulator_edges, build_global_invariant_ledger,
+    certify_discrete_cbf_trace, check_domain_scope, compute_viability_kernel,
+    run_boundary_manifold_fuzz, verify_escape_reachability_tree, verify_inductive_tube,
+    verify_longitudinal_safe_polytopes, AbstractState, ConvexPolygon2D, HalfPlane2D,
+    OutOfScopeReason, Zonotope3,
 };
 use tr_world::{Action, DifficultyStratum, ThemeVariant, WorldConfig, WorldState};
 
@@ -76,4 +77,10 @@ fn inductive_tube_verifier_encloses_multi_step_trajectory() {
 
     let esc = verify_escape_reachability_tree(&w, 3, 5, &cfg);
     assert!(esc.escape_exists && esc.surviving_leaf_paths > 0);
+
+    let ledger = build_global_invariant_ledger(&[42, 77], 20, 40, &cfg);
+    assert_eq!(ledger.rows.len(), 2);
+    assert_eq!(ledger.total_false_safe_violations, 0);
+    assert!(ledger.to_markdown_table().contains("| Seed |"));
+    assert!(ledger.to_latex_table().contains("\\begin{tabular}"));
 }

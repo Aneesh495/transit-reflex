@@ -6,6 +6,7 @@ pub mod boundary_fuzzer;
 pub mod cbf_certificate;
 pub mod inductive;
 pub mod invariant;
+pub mod invariant_ledger;
 pub mod polytope_reach;
 pub mod reach_lattice;
 pub mod reachability_tree;
@@ -25,6 +26,9 @@ pub use inductive::{abstract_state_in_domain, verify_inductive_tube, InductiveTu
 pub use invariant::{
     audit_regulator_edges, check_domain_scope, EdgeAuditReport, EdgeCategoryStats,
     OutOfScopeReason, RegulatorEdgeKind,
+};
+pub use invariant_ledger::{
+    build_global_invariant_ledger, GlobalInvariantLedger, SeedInvariantRow,
 };
 pub use polytope_reach::{
     verify_longitudinal_safe_polytopes, ConvexPolygon2D, HalfPlane2D, PolytopeTubeSlice,
