@@ -5,9 +5,9 @@ use tr_obs::{LatencyBuffer, StructuredObs};
 use tr_planner::{ObservationAgent, PlannerConfig, PolicyMode, SafeTimedPlanner};
 use tr_replay::{replay_bundle, ReplayBundle, ReplayCheckpointRef, StorageRotator};
 use tr_verify::{
-    audit_differential_stability, evaluate_compliance_checklist, run_extended_negative_controls,
-    run_semantic_negative_controls, verify_independent_kinematics, AcceptanceSummary,
-    EvidenceVerifier,
+    assemble_signed_attestation, audit_differential_stability, evaluate_compliance_checklist,
+    run_extended_negative_controls, run_semantic_negative_controls, verify_independent_kinematics,
+    AcceptanceSummary, EvidenceVerifier,
 };
 use tr_world::{step_world, DifficultyStratum, ThemeVariant, TickEvent, WorldConfig, WorldState};
 
@@ -168,6 +168,13 @@ fn valid_bundle_passes_verifier_and_all_four_negative_controls_reject() {
     assert!(diff_audit.exact_hash_reproducible);
     let chk = evaluate_compliance_checklist(&summary, &collect_bundle, &avoid_bundle);
     assert!(chk.all_passed, "compliance rules failed: {:?}", chk);
+
+    let mut combined_neg = ctrls;
+    combined_neg.extend(ext_ctrls);
+    let attestation = assemble_signed_attestation(&dir, combined_neg).unwrap();
+    assert!(attestation.overall_attested);
+    assert_eq!(attestation.attestation_sha256.len(), 64);
+    assert!(attestation.to_markdown().contains("Signed Evidence Attestation"));
 
     // Storage rotator cap check.
     let rot_dir = dir.join("rot");
