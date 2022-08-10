@@ -1,11 +1,13 @@
 import { TransitClient } from "../net/client.js";
 import { BroadcastFrame, ReviewFrame } from "../types.js";
 import { renderReviewMinimap } from "./replay_studio.js";
+import { RollingTraceExporter } from "./telemetry_export.js";
 
 /** Wires inspector tabs: Route Comparator, Pixel-Vision Preview, Collision Review, and Checkpoints. */
 export class InspectorPanels {
   private client: TransitClient;
   private reviewFrames: ReviewFrame[] = [];
+  private traceExporter = new RollingTraceExporter(3600);
 
   private elCompareOut = document.getElementById("compare-output")!;
   private elVisionMetrics = document.getElementById("vision-metrics")!;
@@ -89,6 +91,26 @@ export class InspectorPanels {
     document.getElementById("btn-export-replay")?.addEventListener("click", () => {
       window.location.href = "/api/replay/export";
       this.elCpStatus.textContent = "Downloaded full replay bundle.";
+    });
+    document.getElementById("btn-export-server-csv")?.addEventListener("click", () => {
+      window.location.href = "/api/session/trace.csv";
+      this.elCpStatus.textContent = "Downloaded server session telemetry CSV.";
+    });
+    document.getElementById("btn-export-server-jsonl")?.addEventListener("click", () => {
+      window.location.href = "/api/session/trace";
+      this.elCpStatus.textContent = "Downloaded server session telemetry JSONL.";
+    });
+    document.getElementById("btn-export-local-trace")?.addEventListener("click", () => {
+      const f = getLatestFrame();
+      if (f) this.traceExporter.pushFrame(f);
+      const blob = new Blob([this.traceExporter.toCsv()], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "transit_reflex_client_trace.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+      this.elCpStatus.textContent = this.traceExporter.summaryLine();
     });
     const cpInput = document.getElementById("inp-import-cp") as HTMLInputElement;
     cpInput.addEventListener("change", async () => {

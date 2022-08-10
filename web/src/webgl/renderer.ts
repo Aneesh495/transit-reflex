@@ -7,6 +7,7 @@ import { ParticleSystem } from "./particles.js";
 import { MaterialBank } from "./pbr_materials.js";
 import { drawProceduralCityscape } from "./procedural_city.js";
 import { drawDetailedObstacle } from "./scenery_meshes.js";
+import { SkyDomeLayer } from "./sky_dome.js";
 import { compileProgram, LINE_FRAG_SRC, LINE_VERT_SRC, MESH_FRAG_SRC, MESH_VERT_SRC } from "./shaders.js";
 
 const LANE_X = [-2.5, 0.0, 2.5];
@@ -23,6 +24,7 @@ export class TransitRenderer {
   private lineBuf: WebGLBuffer;
   private particles: ParticleSystem;
   private materials: MaterialBank;
+  private skyDome: SkyDomeLayer;
   private cameraRig = new CameraRig();
   private lastTimeSec = 0;
   private showOverlays = true;
@@ -58,6 +60,7 @@ export class TransitRenderer {
     this.lineBuf = lBuf;
     this.particles = new ParticleSystem(gl);
     this.materials = new MaterialBank(gl);
+    this.skyDome = new SkyDomeLayer(gl);
 
     this.uVp = gl.getUniformLocation(this.meshProg, "u_vp")!;
     this.uModel = gl.getUniformLocation(this.meshProg, "u_model")!;
@@ -111,6 +114,8 @@ export class TransitRenderer {
     const p = frame.player_pos;
     const aspect = canvas.width / Math.max(1, canvas.height);
     const { vp, eye } = this.cameraRig.computeViewProj(frame, aspect, timeSec);
+
+    this.skyDome.draw(vp, [eye.x, eye.y, eye.z], sky, frame.lighting.rail_glow_rgb);
 
     gl.useProgram(this.meshProg);
     gl.uniformMatrix4fv(this.uVp, false, vp.m);
