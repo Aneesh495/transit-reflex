@@ -14,6 +14,7 @@ pub mod quat_camera;
 pub mod ray;
 pub mod rng;
 pub mod spatial;
+pub mod spline_collision;
 pub mod stats;
 pub mod vec;
 
@@ -38,6 +39,10 @@ pub use rng::{derive_seed, Pcg64, SplitMix64};
 pub use spatial::{
     capsule_vs_capsule_clearance, cosine_ease_interval, swept_capsule_vs_capsule, FrustumPlanes,
     LongitudinalBucket,
+};
+pub use spline_collision::{
+    compute_curved_swept_clearance, max_corridor_curvature_rad, FrenetClearanceSample,
+    FrenetCorridorEnvelope,
 };
 pub use stats::{
     paired_bootstrap_diff_ci, summarize_quantiles, BinomialConfidence, QuantileSummary,

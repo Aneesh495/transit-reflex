@@ -1,10 +1,11 @@
 use tr_math::{
-    benjamini_hochberg_fdr, capsule_vs_capsule_clearance, chebyshev_nodes, cosine_ease_interval,
-    cubic_hermite_vec3, derive_seed, fit_polynomial_ridge, kolmogorov_smirnov_two_sample,
-    legendre_poly, mann_whitney_u_test, paired_bootstrap_diff_ci, richardson_derivative,
-    simpson_quadrature, summarize_quantiles, swept_capsule_vs_aabb, swept_capsule_vs_capsule,
-    Aabb3, AabbBvh, BinomialConfidence, Box3Interval, BvhItem, Capsule3, CorridorSpline,
-    Fixed32_32, FixedVec3, FrustumPlanes, FrustumSensor, Interval, LongitudinalBucket, Mat4,
+    benjamini_hochberg_fdr, capsule_vs_capsule_clearance, chebyshev_nodes,
+    compute_curved_swept_clearance, cosine_ease_interval, cubic_hermite_vec3, derive_seed,
+    fit_polynomial_ridge, kolmogorov_smirnov_two_sample, legendre_poly, mann_whitney_u_test,
+    max_corridor_curvature_rad, paired_bootstrap_diff_ci, richardson_derivative, simpson_quadrature,
+    summarize_quantiles, swept_capsule_vs_aabb, swept_capsule_vs_capsule, Aabb3, AabbBvh,
+    BinomialConfidence, Box3Interval, BvhItem, Capsule3, CorridorSpline, Fixed32_32, FixedVec3,
+    FrenetCorridorEnvelope, FrustumPlanes, FrustumSensor, Interval, LongitudinalBucket, Mat4,
     MatrixF64, Quat, RampWedge3, Ray3, SplitMix64, TickClock, Vec3,
 };
 
@@ -187,4 +188,29 @@ fn fixed_point_and_statistical_helpers_are_accurate() {
     assert_eq!(chebyshev_nodes(-1.0, 1.0, 4).len(), 4);
     assert!((richardson_derivative(|x| x * x, 3.0, 0.01) - 6.0).abs() < 1e-7);
     assert!((simpson_quadrature(|x| x * x, 0.0, 3.0, 8) - 9.0).abs() < 1e-7);
+
+    let curve = CorridorSpline::from_control_points(
+        vec![Vec3::new(0.0, 0.0, 0.0), Vec3::new(0.5, 0.0, 20.0), Vec3::new(0.0, 0.0, 40.0)],
+        8,
+    );
+    let env = FrenetCorridorEnvelope {
+        s_min: 0.0,
+        s_max: curve.total_length_m,
+        lateral_half_width_m: 4.5,
+        min_ceiling_m: 4.5,
+        max_bank_rad: 0.2,
+    };
+    let box_far = Aabb3::new(Vec3::new(2.0, 0.0, 25.0), Vec3::new(3.0, 2.0, 27.0));
+    let (clr, viol, _) = compute_curved_swept_clearance(
+        &curve,
+        &env,
+        Vec3::new(0.0, 0.0, 2.0),
+        Vec3::new(0.1, 0.0, 6.0),
+        0.35,
+        1.75,
+        &box_far,
+        5,
+    );
+    assert!(clr > 5.0 && !viol);
+    assert!(max_corridor_curvature_rad(&curve, 0.0, curve.total_length_m, 12) >= 0.0);
 }
