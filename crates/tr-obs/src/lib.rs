@@ -8,6 +8,7 @@ pub mod kalman_tracker;
 pub mod optical_flow;
 pub mod pixel_features;
 pub mod pixels;
+pub mod stereo_horizon;
 pub mod structured;
 pub mod tracker_eval;
 
@@ -22,6 +23,7 @@ pub use pixels::{
     render_pixel_frame, PixelDetection, PixelFrame, PixelObsSummary, PixelVisionDecoder,
     SkinPalette, PIXEL_H, PIXEL_W,
 };
+pub use stereo_horizon::{analyze_horizon_depth_bands, HorizonBandEstimate, OcclusionRiskField};
 pub use structured::{
     LatencyBuffer, ObsError, ObservedCoin, ObservedObstacle, StructuredObs,
 };
