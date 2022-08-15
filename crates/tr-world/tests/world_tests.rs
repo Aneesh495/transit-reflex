@@ -1,11 +1,11 @@
 use tr_math::{Aabb3, Vec3};
 use tr_world::{
-    audit_480hz_substep_parity, build_motion_profile_table, compute_atmosphere_lut,
-    generate_catenary_spans, generate_viaduct_bays, minimum_reaction_distance_m,
-    runner_specific_energy, step_world, Action, CameraRigState, ChunkActivityBin,
-    CoinOpportunityAudit, CoinPlacementKind, CollisionReviewBuffer, DifficultyStratum,
-    EpisodeActivityProfiler, EventLedger, FluxCoin, KinematicEnvelope, Lane, Obstacle,
-    ObstacleKind, OneWayFork, Posture, RunnerPose, SurfaceKind, SurfaceSegment,
+    audit_480hz_substep_parity, audit_opposing_vehicle_spacing, build_motion_profile_table,
+    compute_atmosphere_lut, generate_catenary_spans, generate_viaduct_bays,
+    minimum_reaction_distance_m, runner_specific_energy, step_world, Action, CameraRigState,
+    ChunkActivityBin, CoinOpportunityAudit, CoinPlacementKind, CollisionReviewBuffer,
+    DifficultyStratum, EpisodeActivityProfiler, EventLedger, FluxCoin, KinematicEnvelope, Lane,
+    Obstacle, ObstacleKind, OneWayFork, Posture, RunnerPose, SurfaceKind, SurfaceSegment,
     ThemeLightingProfile, ThemeVariant, WorldCheckpoint, WorldConfig, WorldState,
 };
 
@@ -238,4 +238,7 @@ fn collision_review_buffer_and_opportunity_audit_work() {
     assert_eq!(profiler.total_ticks, 4);
     assert!(profiler.to_csv().starts_with("chunk,ticks,standing"));
     let _bin_check: Option<&ChunkActivityBin> = profiler.bins.get(&0);
+
+    let sched = audit_opposing_vehicle_spacing(&w.obstacles, 0.0, 4.0, &cfg2);
+    assert!(sched.schedule_valid);
 }
