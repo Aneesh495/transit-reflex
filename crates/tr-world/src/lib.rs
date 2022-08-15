@@ -11,6 +11,7 @@ pub mod event_log;
 pub mod kinematics_profile;
 pub mod kinematics_table;
 pub mod metrics;
+pub mod multi_track_scheduler;
 pub mod physics_substep;
 pub mod ring_history;
 pub mod scenery;
@@ -38,6 +39,10 @@ pub use kinematics_profile::{
 };
 pub use kinematics_table::KinematicEnvelope;
 pub use metrics::CoinOpportunityAudit;
+pub use multi_track_scheduler::{
+    audit_opposing_vehicle_spacing, predict_tram_arrival_slots, RailTimetableWindow,
+    ScheduleConflictMatrix,
+};
 pub use physics_substep::{audit_480hz_substep_parity, SubstepParityReport};
 pub use ring_history::{CollisionReviewBuffer, ReviewFrame};
 pub use scenery::{generate_viaduct_bays, RunnerPose, ThemeLightingProfile, ViaductBay};
