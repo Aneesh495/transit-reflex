@@ -2,6 +2,7 @@
 //! and Collect-vs-Avoid route comparison for Transit Reflex.
 
 pub mod arrival_intervals;
+pub mod branch_bound;
 pub mod cbf_shield;
 pub mod coin_graph;
 pub mod comparator;
@@ -17,6 +18,7 @@ pub mod trajectory_eval;
 pub use arrival_intervals::{
     build_lane_arrival_schedule, lane_posture_safe_at_time, ArrivalWindow, LaneArrivalSchedule,
 };
+pub use branch_bound::{BranchBoundConfig, BranchBoundPlanner, BranchBoundStats};
 pub use cbf_shield::{obstacle_arrival_interval_secs, CbfSafetyShield, ShieldDiagnostics};
 pub use coin_graph::{analyze_coin_opportunity_dag, CoinDagAnalysis, CoinDagEdge, CoinDagNode};
 pub use comparator::{compare_collect_vs_avoid, measure_oracle_regret, RegretAttributionReport};
