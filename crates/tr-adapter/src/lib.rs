@@ -3,10 +3,12 @@
 //! and are explicitly rejected by `TargetAuthorization::validate`.
 
 pub mod frame_bridge;
+pub mod live_bridge_harness;
 pub mod protocol_codec;
 pub mod subway_profile;
 
 pub use frame_bridge::{CaptureBridgeStats, PixelFrameBridge};
+pub use live_bridge_harness::{run_adapter_compliance_harness, AdapterHarnessAudit};
 pub use protocol_codec::{AdapterProtocolSession, AdapterWireFrame};
 pub use subway_profile::{
     official_target_matrix, AdapterCommandPacket, CorridorViewportCalib, TargetProfileDescriptor,
