@@ -1,7 +1,8 @@
 use tr_adapter::{
-    official_target_matrix, AdapterCommandPacket, AdapterHandshake, AdapterProtocolSession,
-    AdapterRejectionReason, CorridorViewportCalib, LocalTargetAdapter, PixelFrameBridge,
-    TargetAuthorization, TargetCoverageStatus, ADAPTER_PROTOCOL_VERSION,
+    official_target_matrix, run_adapter_compliance_harness, AdapterCommandPacket,
+    AdapterHandshake, AdapterProtocolSession, AdapterRejectionReason, CorridorViewportCalib,
+    LocalTargetAdapter, PixelFrameBridge, TargetAuthorization, TargetCoverageStatus,
+    ADAPTER_PROTOCOL_VERSION,
 };
 use tr_world::{Action, Lane, WorldConfig};
 
@@ -55,4 +56,9 @@ fn public_web_and_livestream_targets_are_rejected() {
     let parsed = proto.decode_and_accept(&frame_bytes).unwrap();
     assert_eq!(parsed.action, Action::Jump);
     assert!(proto.decode_and_accept(&frame_bytes).is_err());
+
+    let harness = run_adapter_compliance_harness("dev-sha");
+    assert!(harness.public_play_rejected && harness.missing_permission_rejected);
+    assert!(harness.authorized_local_connected && harness.replay_attack_rejected);
+    assert_eq!(harness.subway_surfers_status, TargetCoverageStatus::PermissionBlocked);
 }
