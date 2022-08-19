@@ -1,5 +1,6 @@
 mod acceptance;
 mod bench;
+mod bench_matrix;
 mod demo;
 mod doc_fixtures;
 mod report_export;
@@ -41,6 +42,7 @@ fn main() {
         "acceptance" => cmd_acceptance(&args[2..]),
         "verify" => cmd_verify(&args[2..]),
         "suite" => cmd_suite(&args[2..]),
+        "bench-matrix" => cmd_bench_matrix(&args[2..]),
         "export-tables" => cmd_export_tables(&args[2..]),
         "capture" => cmd_capture(&args[2..]),
         "--help" | "-h" | "help" => {
@@ -58,7 +60,7 @@ fn main() {
 
 fn print_usage() {
     println!(
-        "Transit Reflex CLI\n\nCommands:\n  doctor\n  demo [--seed N] [--chunks K] [--out DIR]\n  arena [--host IP] [--port PORT]\n  live [--host IP] [--port PORT] [--seed N] [--policy MODE]\n  bench [--chunks N] [--seed-base N] [--out DIR]\n  soak [--ticks N] [--realtime-secs S] [--seed-base N] [--out DIR]\n  check-safe [--samples N] [--out DIR]\n  replay --bundle FILE\n  train [--out DIR]\n  acceptance [--out DIR] [--chunks N] [--ticks N] [--realtime-secs S]\n  verify --bundle DIR [--run-negative-controls]\n  suite [--seed-base N] [--seeds K] [--chunks C] [--out DIR]\n  export-tables [--out DIR]\n  capture [--seed N] [--policy MODE] [--ticks K] [--out DIR] [--mp4 FILE]"
+        "Transit Reflex CLI\n\nCommands:\n  doctor\n  demo [--seed N] [--chunks K] [--out DIR]\n  arena [--host IP] [--port PORT]\n  live [--host IP] [--port PORT] [--seed N] [--policy MODE]\n  bench [--chunks N] [--seed-base N] [--out DIR]\n  soak [--ticks N] [--realtime-secs S] [--seed-base N] [--out DIR]\n  check-safe [--samples N] [--out DIR]\n  replay --bundle FILE\n  train [--out DIR]\n  acceptance [--out DIR] [--chunks N] [--ticks N] [--realtime-secs S]\n  verify --bundle DIR [--run-negative-controls]\n  suite [--seed-base N] [--seeds K] [--chunks C] [--out DIR]\n  bench-matrix [--seed-base N] [--seeds K] [--chunks C] [--out DIR]\n  export-tables [--out DIR]\n  capture [--seed N] [--policy MODE] [--ticks K] [--out DIR] [--mp4 FILE]"
     );
 }
 
@@ -239,6 +241,21 @@ fn cmd_suite(args: &[String]) -> Result<(), String> {
         "Comparative suite finished ({} rows, Mann-Whitney p={:.4})",
         rep.rows.len(),
         rep.collect_vs_greedy_mw.p_value_approx
+    );
+    Ok(())
+}
+
+fn cmd_bench_matrix(args: &[String]) -> Result<(), String> {
+    let seed_base = get_arg(args, "--seed-base").and_then(|s| s.parse().ok()).unwrap_or(2000);
+    let seeds = get_arg(args, "--seeds").and_then(|s| s.parse().ok()).unwrap_or(3);
+    let chunks = get_arg(args, "--chunks").and_then(|s| s.parse().ok()).unwrap_or(4);
+    let out_dir = PathBuf::from(get_arg(args, "--out").unwrap_or_else(|| "runs/bench_matrix".into()));
+    let rep = bench_matrix::run_comparative_bench_matrix(seed_base, seeds, chunks, &out_dir)?;
+    println!(
+        "Benchmark matrix finished ({} policy-stratum rows, U={:.1}, p={:.4})",
+        rep.rows.len(),
+        rep.collect_vs_greedy_distance_mw.u_statistic,
+        rep.collect_vs_greedy_distance_mw.p_value_approx
     );
     Ok(())
 }
