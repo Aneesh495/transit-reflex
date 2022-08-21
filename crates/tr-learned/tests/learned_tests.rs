@@ -1,8 +1,8 @@
 use tr_learned::{
     collect_expert_dataset, compute_calibration, extract_features, run_dagger_refinement,
     run_feature_ablation_suite, run_hyperparam_sweep, summarize_held_out_seeds, train_and_evaluate,
-    train_with_curriculum, HyperparamConfig, LearnedEnsembleAgent, LinearBaselineAgent,
-    LinearQBaseline,
+    train_distilled_student_with_uncertainty_guard, train_with_curriculum, HyperparamConfig,
+    LearnedEnsembleAgent, LinearBaselineAgent, LinearQBaseline,
 };
 use tr_math::{Aabb3, Vec3};
 use tr_obs::{LatencyBuffer, StructuredObs};
@@ -91,4 +91,13 @@ fn adamw_training_logs_real_loss_reduction_and_evaluates_three_held_out_seeds() 
     assert_eq!(sweep.trials.len(), 2);
     assert!(sweep.to_markdown_table().contains("| Config |"));
     assert!(sweep.to_csv().starts_with("label,lr,weight_decay"));
+}
+
+#[test]
+fn distillation_guard_calibrates_temperature_and_agreement() {
+    let cfg = WorldConfig::default();
+    let report = train_distilled_student_with_uncertainty_guard(&[11, 23], &[101], 201, 4, 3, &cfg);
+    assert_eq!(report.teacher_members, 2);
+    assert!(report.mean_teacher_agreement >= 0.0 && report.mean_teacher_agreement <= 1.0);
+    assert!(report.temperature_scaling.best_temperature >= 0.5);
 }
