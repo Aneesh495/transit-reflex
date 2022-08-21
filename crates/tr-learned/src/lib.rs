@@ -3,6 +3,7 @@
 pub mod ablation;
 pub mod calibration;
 pub mod curriculum;
+pub mod distillation;
 pub mod ensemble_policy;
 pub mod features;
 pub mod hyperparam_sweep;
@@ -14,6 +15,10 @@ pub mod trajectory_scorer;
 pub use ablation::{run_feature_ablation_suite, AblationResultRow, FeatureMaskKind};
 pub use calibration::{compute_calibration, summarize_held_out_seeds, CalibrationReport, MultiSeedSummary};
 pub use curriculum::{train_with_curriculum, CurriculumReport, CurriculumStageLog};
+pub use distillation::{
+    calibrate_temperature_scaling, train_distilled_student_with_uncertainty_guard,
+    DistillationGuardReport, TemperatureCalibrationResult,
+};
 pub use ensemble_policy::{EnsembleInference, LearnedEnsembleAgent};
 pub use features::{extract_features, FEATURE_DIM};
 pub use hyperparam_sweep::{
