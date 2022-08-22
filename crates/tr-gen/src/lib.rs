@@ -7,6 +7,7 @@ pub mod grammar_corpus;
 pub mod overlap_graph;
 pub mod patterns;
 pub mod seed_census;
+pub mod statistical_validator;
 pub mod stress_matrix;
 pub mod taxonomy;
 pub mod viability;
@@ -20,6 +21,7 @@ pub use grammar_corpus::{compile_motif_corpus, CorpusFingerprint, CorridorMotifK
 pub use overlap_graph::{audit_handoff_chain, verify_chunk_handoff, ChunkHandoffEdge};
 pub use patterns::{build_pattern_chunk, ChunkWitness, PatternKind, TrackChunk};
 pub use seed_census::{run_seed_census, SeedCensusReport};
+pub use statistical_validator::{audit_generator_distribution, ChunkDistributionReport};
 pub use stress_matrix::{
     run_generator_stress_matrix, GeneratorStressMatrix, StressPointConfig, StressPointOutcome,
 };
