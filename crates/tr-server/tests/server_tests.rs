@@ -1,4 +1,5 @@
 use tr_planner::PolicyMode;
+use tr_server::health_diagnostics::build_detailed_health;
 use tr_server::metrics_prom::render_prometheus_metrics;
 use tr_server::session::{LiveSession, SessionCommand};
 use tr_server::telemetry_stream::{
@@ -67,4 +68,8 @@ fn live_session_handles_pause_resume_checkpoint_and_replay_export() {
     assert!(!sess.trace_recorder.steps.is_empty());
     assert!(sess.trace_recorder.to_csv().starts_with("tick,real_elapsed_secs"));
     assert!(!sess.trace_recorder.to_jsonl().is_empty());
+
+    let health = build_detailed_health(&sess, &cfg);
+    assert_eq!(health.tick, 10);
+    assert_eq!(health.latency_ticks_configured, cfg.control_latency_ticks);
 }
