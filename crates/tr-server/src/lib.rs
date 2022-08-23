@@ -1,6 +1,7 @@
 //! HTTP/1.1 + RFC6455 WebSocket broadcast server and real-time session controller
 //! for Transit Reflex Arena and Live modes.
 
+pub mod health_diagnostics;
 pub mod http;
 pub mod metrics_prom;
 pub mod session;
@@ -127,6 +128,13 @@ fn handle_connection(
     match (req.method.as_str(), req.path.as_str()) {
         ("GET", "/api/health") => {
             write_json_response(&mut stream, 200, &serde_json::json!({ "status": "ok" }))
+        }
+        ("GET", "/api/health/detail") => {
+            let snap = {
+                let guard = session.lock().map_err(|_| std::io::ErrorKind::Other)?;
+                health_diagnostics::build_detailed_health(&guard, &guard.config)
+            };
+            write_json_response(&mut stream, 200, &snap)
         }
         ("GET", "/api/state") => {
             let snap = session.lock().map_err(|_| std::io::ErrorKind::Other)?.snapshot();
