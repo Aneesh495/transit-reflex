@@ -6,6 +6,7 @@ import { drawExtended3dOverlays } from "./overlays3d.js";
 import { ParticleSystem } from "./particles.js";
 import { MaterialBank } from "./pbr_materials.js";
 import { drawProceduralCityscape } from "./procedural_city.js";
+import { drawCorridorProps } from "./instanced_props.js";
 import { drawDetailedObstacle } from "./scenery_meshes.js";
 import { SkyDomeLayer } from "./sky_dome.js";
 import { compileProgram, LINE_FRAG_SRC, LINE_VERT_SRC, MESH_FRAG_SRC, MESH_VERT_SRC } from "./shaders.js";
@@ -175,6 +176,8 @@ export class TransitRenderer {
         this.drawBox({ x: 0, y: 4.5, z: bz }, { x: 8.6, y: 0.25, z: 0.35 }, [0.28, 0.33, 0.42], [railColor[0] * 0.15, railColor[1] * 0.15, railColor[2] * 0.15]);
       }
     }
+
+    drawCorridorProps(p.z, timeSec, railColor, (c, s, col, em) => this.drawBox(c, s, col, em));
 
     // 2. Render elevated decks, ramps, and deck gaps
     for (const seg of frame.surfaces) {
