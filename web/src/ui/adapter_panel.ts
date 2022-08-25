@@ -1,13 +1,19 @@
 import { ExperimentLabController } from "./experiment_lab.js";
+import { HealthDiagnosticsView } from "./policy_matrix.js";
 
 /** Inspector tab controller for Safety Invariant Audits, Target Coverage (SYBO ToS), and Ablations. */
 export class DiagnosticsInspector {
   private outEl: HTMLElement | null;
   private experimentLab: ExperimentLabController;
+  private healthView: HealthDiagnosticsView;
 
   constructor(outputElementId: string) {
     this.outEl = document.getElementById(outputElementId);
     this.experimentLab = new ExperimentLabController(outputElementId);
+    this.healthView = new HealthDiagnosticsView(outputElementId);
+    document.getElementById("btn-health-detail")?.addEventListener("click", () => {
+      void this.healthView.loadDetailedHealth();
+    });
     document.getElementById("btn-run-ablation")?.addEventListener("click", () => {
       void this.experimentLab.runAblationSuite();
     });
