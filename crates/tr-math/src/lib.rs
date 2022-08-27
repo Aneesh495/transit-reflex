@@ -7,6 +7,7 @@ pub mod clock;
 pub mod geometry;
 pub mod hypothesis_test;
 pub mod interval;
+pub mod kalman_smoother;
 pub mod matrix_ops;
 pub mod polyhedron;
 pub mod polynomial_fit;
@@ -27,6 +28,9 @@ pub use hypothesis_test::{
     KolmogorovSmirnovReport, MannWhitneyReport,
 };
 pub use interval::{Box3Interval, Interval};
+pub use kalman_smoother::{
+    rts_smooth_trajectory_3d, SmoothedKinematicsSample, SmootherTrajectoryReport,
+};
 pub use matrix_ops::MatrixF64;
 pub use polyhedron::{cubic_hermite_vec3, sample_hermite_arc, Fixed32_32, FixedVec3, RampWedge3};
 pub use polynomial_fit::{
