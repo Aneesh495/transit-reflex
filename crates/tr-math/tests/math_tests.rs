@@ -2,11 +2,12 @@ use tr_math::{
     benjamini_hochberg_fdr, capsule_vs_capsule_clearance, chebyshev_nodes,
     compute_curved_swept_clearance, cosine_ease_interval, cubic_hermite_vec3, derive_seed,
     fit_polynomial_ridge, kolmogorov_smirnov_two_sample, legendre_poly, mann_whitney_u_test,
-    max_corridor_curvature_rad, paired_bootstrap_diff_ci, richardson_derivative, simpson_quadrature,
-    summarize_quantiles, swept_capsule_vs_aabb, swept_capsule_vs_capsule, Aabb3, AabbBvh,
-    BinomialConfidence, Box3Interval, BvhItem, Capsule3, CorridorSpline, Fixed32_32, FixedVec3,
-    FrenetCorridorEnvelope, FrustumPlanes, FrustumSensor, Interval, LongitudinalBucket, Mat4,
-    MatrixF64, Quat, RampWedge3, Ray3, SplitMix64, TickClock, Vec3,
+    max_corridor_curvature_rad, paired_bootstrap_diff_ci, richardson_derivative,
+    rts_smooth_trajectory_3d, simpson_quadrature, summarize_quantiles, swept_capsule_vs_aabb,
+    swept_capsule_vs_capsule, Aabb3, AabbBvh, BinomialConfidence, Box3Interval, BvhItem, Capsule3,
+    CorridorSpline, Fixed32_32, FixedVec3, FrenetCorridorEnvelope, FrustumPlanes, FrustumSensor,
+    Interval, LongitudinalBucket, Mat4, MatrixF64, Quat, RampWedge3, Ray3, SplitMix64, TickClock,
+    Vec3,
 };
 
 #[test]
@@ -213,4 +214,13 @@ fn fixed_point_and_statistical_helpers_are_accurate() {
     );
     assert!(clr > 5.0 && !viol);
     assert!(max_corridor_curvature_rad(&curve, 0.0, curve.total_length_m, 12) >= 0.0);
+
+    let ticks_sm: Vec<u64> = (0..12).collect();
+    let pos_sm: Vec<Vec3> = ticks_sm
+        .iter()
+        .map(|&t| Vec3::new(0.0, 0.0, (t as f64) * 0.4))
+        .collect();
+    let rts = rts_smooth_trajectory_3d(&ticks_sm, &pos_sm, 1.0 / 60.0, 1.0, 0.002);
+    assert_eq!(rts.samples.len(), 12);
+    assert!(rts.max_speed_mps > 10.0);
 }
