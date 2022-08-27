@@ -6,6 +6,7 @@ pub mod biome_lighting;
 pub mod checkpoint;
 pub mod config;
 pub mod corridor_events;
+pub mod corridor_physics_audit;
 pub mod entities;
 pub mod event_log;
 pub mod kinematics_profile;
@@ -28,6 +29,10 @@ pub use config::{
     NUM_LANES,
 };
 pub use corridor_events::{ChunkActivityBin, EpisodeActivityProfiler};
+pub use corridor_physics_audit::{
+    audit_corridor_physics_continuity, lane_transition_lateral_bound_m,
+    CorridorPhysicsAuditReport, PhysicsAuditAnomaly,
+};
 pub use entities::{
     CoinPlacementKind, FluxCoin, Lane, Obstacle, ObstacleKind, OneWayFork, SurfaceKind,
     SurfaceSegment,
