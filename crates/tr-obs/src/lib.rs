@@ -10,6 +10,7 @@ pub mod pixel_features;
 pub mod pixels;
 pub mod stereo_horizon;
 pub mod structured;
+pub mod track_association;
 pub mod tracker_eval;
 
 pub use depth_contour::{extract_depth_contours, ContourBlob, DepthContourFrame};
@@ -26,5 +27,8 @@ pub use pixels::{
 pub use stereo_horizon::{analyze_horizon_depth_bands, HorizonBandEstimate, OcclusionRiskField};
 pub use structured::{
     LatencyBuffer, ObsError, ObservedCoin, ObservedObstacle, StructuredObs,
+};
+pub use track_association::{
+    AssociationMetricsReport, PersistentVisionTrack, VisionTrackAssociator,
 };
 pub use tracker_eval::{VisionTrackerEvalReport, VisionTrackerEvaluator};

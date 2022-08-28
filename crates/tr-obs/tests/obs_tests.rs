@@ -2,7 +2,8 @@ use tr_math::{Aabb3, Vec3};
 use tr_obs::{
     analyze_horizon_depth_bands, detect_hough_rail_lines, estimate_lane_optical_flow,
     extract_depth_contours, extract_pixel_hog, render_pixel_frame, AlphaBetaPixelTracker,
-    LatencyBuffer, ObsError, PixelVisionDecoder, StructuredObs, VisionTrackerEvaluator, HOG_DIM,
+    LatencyBuffer, ObsError, PixelVisionDecoder, StructuredObs, VisionTrackAssociator,
+    VisionTrackerEvaluator, HOG_DIM,
 };
 use tr_world::{
     step_world, Action, DifficultyStratum, Lane, Obstacle, ObstacleKind, ThemeVariant, WorldConfig,
@@ -140,5 +141,9 @@ fn pixel_vision_decoder_is_invariant_across_all_theme_skins() {
     let risk_field = analyze_horizon_depth_bands(&frame);
     assert_eq!(risk_field.bands.len(), 15);
     assert!(risk_field.horizon_clear_confidence >= 0.0 && risk_field.horizon_clear_confidence <= 1.0);
+    let mut assoc = VisionTrackAssociator::default();
+    assoc.step(&sum, w.player.vel.z, cfg.dt_secs);
+    let rep_assoc = assoc.summarize();
+    assert_eq!(rep_assoc.frames_processed, 1);
     let _ = Action::None;
 }
