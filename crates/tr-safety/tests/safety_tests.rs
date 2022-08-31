@@ -1,10 +1,10 @@
 use tr_math::{Aabb3, Vec2, Vec3};
 use tr_safety::{
     abstract_state_in_domain, audit_regulator_edges, build_global_invariant_ledger,
-    certify_discrete_cbf_trace, check_domain_scope, compute_viability_kernel,
-    run_boundary_manifold_fuzz, verify_escape_reachability_tree, verify_inductive_tube,
-    verify_longitudinal_safe_polytopes, AbstractState, ConvexPolygon2D, HalfPlane2D,
-    OutOfScopeReason, Zonotope3,
+    certify_discrete_cbf_trace, check_domain_scope, compose_verified_tube_bundle,
+    compute_viability_kernel, run_boundary_manifold_fuzz, verify_escape_reachability_tree,
+    verify_inductive_tube, verify_longitudinal_safe_polytopes, AbstractState, ConvexPolygon2D,
+    HalfPlane2D, OutOfScopeReason, Zonotope3,
 };
 use tr_world::{Action, DifficultyStratum, ThemeVariant, WorldConfig, WorldState};
 
@@ -83,4 +83,8 @@ fn inductive_tube_verifier_encloses_multi_step_trajectory() {
     assert_eq!(ledger.total_false_safe_violations, 0);
     assert!(ledger.to_markdown_table().contains("| Seed |"));
     assert!(ledger.to_latex_table().contains("\\begin{tabular}"));
+
+    let tube = compose_verified_tube_bundle(&w, &[Action::None; 8], 0.3, &cfg);
+    assert!(tube.all_tubes_connected && tube.segments.len() == 8);
+    assert!(tube.to_markdown().contains("Corridor Safe Tube Bundle"));
 }
