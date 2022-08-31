@@ -10,6 +10,7 @@ pub mod invariant_ledger;
 pub mod polytope_reach;
 pub mod reach_lattice;
 pub mod reachability_tree;
+pub mod tube_composer;
 pub mod zonotope;
 
 pub use abstraction::{
@@ -37,3 +38,6 @@ pub use reach_lattice::{
     compute_viability_kernel, ElevationBand, LatticeNode, ViabilityKernelReport,
 };
 pub use reachability_tree::{verify_escape_reachability_tree, EscapeTreeAudit};
+pub use tube_composer::{
+    compose_verified_tube_bundle, ChainedTubeSegment, CorridorTubeBundle,
+};
