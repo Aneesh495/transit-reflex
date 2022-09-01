@@ -1,8 +1,9 @@
 use tr_gen::{
     audit_chunk_stream, audit_composite_suite, audit_generator_distribution, audit_handoff_chain,
-    build_pattern_chunk, catalog_pattern_matrix, classify_failure, compile_motif_corpus,
-    run_generator_stress_matrix, run_seed_census, ChunkGenerator, CorridorMotifKind,
-    FailureTaxonomy, PatternKind, StressPointConfig, ViabilityProver,
+    build_and_verify_motif_chain, build_pattern_chunk, catalog_pattern_matrix, classify_failure,
+    compile_motif_corpus, run_generator_stress_matrix, run_seed_census,
+    standard_adversarial_motif_sequence, ChunkGenerator, CorridorMotifKind, FailureTaxonomy,
+    PatternKind, StressPointConfig, ViabilityProver,
 };
 use tr_world::{DifficultyStratum, WorldConfig};
 
@@ -131,4 +132,12 @@ fn chunk_stream_audit_has_zero_lead_time_violations() {
     let dist = audit_generator_distribution(555, DifficultyStratum::Standard, 18, &cfg);
     assert_eq!(dist.total_chunks, 18);
     assert!(dist.balanced_distribution_ok && dist.to_markdown().contains("Pattern"));
+
+    let chain_res = build_and_verify_motif_chain(
+        303,
+        DifficultyStratum::DualFeasible,
+        &standard_adversarial_motif_sequence(),
+        &cfg,
+    );
+    assert!(chain_res.any_entry_reaches_exit && chain_res.reachable_lane_count() > 0);
 }

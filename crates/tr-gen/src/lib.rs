@@ -4,6 +4,7 @@
 pub mod adversarial_suite;
 pub mod diagnostics;
 pub mod grammar_corpus;
+pub mod motif_combinator;
 pub mod overlap_graph;
 pub mod patterns;
 pub mod seed_census;
@@ -18,6 +19,9 @@ pub use adversarial_suite::{
 };
 pub use diagnostics::{audit_chunk_stream, catalog_pattern_matrix, ChunkBoundaryAudit};
 pub use grammar_corpus::{compile_motif_corpus, CorpusFingerprint, CorridorMotifKind};
+pub use motif_combinator::{
+    build_and_verify_motif_chain, standard_adversarial_motif_sequence, StitchedMotifChain,
+};
 pub use overlap_graph::{audit_handoff_chain, verify_chunk_handoff, ChunkHandoffEdge};
 pub use patterns::{build_pattern_chunk, ChunkWitness, PatternKind, TrackChunk};
 pub use seed_census::{run_seed_census, SeedCensusReport};
