@@ -4,9 +4,9 @@ use tr_planner::{
     action_matches_escape_lane, analyze_coin_opportunity_dag, build_lane_arrival_schedule,
     compare_collect_vs_avoid, compute_corridor_horizon_certificate, evaluate_pareto_frontier,
     measure_oracle_regret, obstacle_arrival_interval_secs, BranchBoundConfig, BranchBoundPlanner,
-    CbfSafetyShield, DpCorridorSolver, DpSolverConfig, GreedyReflexBaseline, MctsConfig,
-    MctsSafetyPlanner, ObservationAgent, OracleEvaluator, PixelFrameAgent, PlannerConfig,
-    PolicyMode, PrivilegedOracle, SafeTimedPlanner,
+    CbfSafetyShield, ContingencyMpcPlanner, DpCorridorSolver, DpSolverConfig, GreedyReflexBaseline,
+    MctsConfig, MctsSafetyPlanner, ObservationAgent, OracleEvaluator, PixelFrameAgent,
+    PlannerConfig, PolicyMode, PrivilegedOracle, SafeTimedPlanner,
 };
 use tr_world::{step_world, Action, DifficultyStratum, ThemeVariant, WorldConfig, WorldState};
 
@@ -199,4 +199,9 @@ fn route_comparator_and_regret_attribution_run_cleanly() {
     let (bnb_ok, _, bnb_ticks, _) = run_seed_with_agent(77, DifficultyStratum::Standard, 4, &mut bnb);
     assert!(bnb_ok && bnb_ticks > 200);
     assert!(bnb.last_stats.is_some());
+
+    let mut cmpc = ContingencyMpcPlanner::new(false);
+    let (cm_ok, _, cm_ticks, _) = run_seed_with_agent(77, DifficultyStratum::Standard, 4, &mut cmpc);
+    assert!(cm_ok && cm_ticks > 200);
+    assert!(cmpc.last_trace.is_some());
 }
