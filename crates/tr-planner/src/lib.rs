@@ -6,6 +6,7 @@ pub mod branch_bound;
 pub mod cbf_shield;
 pub mod coin_graph;
 pub mod comparator;
+pub mod contingency_mpc;
 pub mod dp_grid_solver;
 pub mod horizon_bounds;
 pub mod mcts_planner;
@@ -22,6 +23,7 @@ pub use branch_bound::{BranchBoundConfig, BranchBoundPlanner, BranchBoundStats};
 pub use cbf_shield::{obstacle_arrival_interval_secs, CbfSafetyShield, ShieldDiagnostics};
 pub use coin_graph::{analyze_coin_opportunity_dag, CoinDagAnalysis, CoinDagEdge, CoinDagNode};
 pub use comparator::{compare_collect_vs_avoid, measure_oracle_regret, RegretAttributionReport};
+pub use contingency_mpc::{ContingencyBranch, ContingencyMpcPlanner, ContingencyMpcTrace};
 pub use dp_grid_solver::{DpCorridorSolver, DpSolverConfig, DpValueSummary};
 pub use horizon_bounds::{
     action_matches_escape_lane, analyze_fork_feasibility, certify_obstacle_reaction_bound,
