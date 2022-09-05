@@ -6,8 +6,8 @@ use tr_planner::{ObservationAgent, PlannerConfig, PolicyMode, SafeTimedPlanner};
 use tr_replay::{replay_bundle, ReplayBundle, ReplayCheckpointRef, StorageRotator};
 use tr_verify::{
     assemble_signed_attestation, audit_differential_stability, evaluate_compliance_checklist,
-    run_extended_negative_controls, run_semantic_negative_controls, verify_independent_kinematics,
-    AcceptanceSummary, EvidenceVerifier,
+    run_cross_mode_audit_matrix, run_extended_negative_controls, run_semantic_negative_controls,
+    verify_independent_kinematics, AcceptanceSummary, EvidenceVerifier,
 };
 use tr_world::{step_world, DifficultyStratum, ThemeVariant, TickEvent, WorldConfig, WorldState};
 
@@ -175,6 +175,9 @@ fn valid_bundle_passes_verifier_and_all_four_negative_controls_reject() {
     assert!(attestation.overall_attested);
     assert_eq!(attestation.attestation_sha256.len(), 64);
     assert!(attestation.to_markdown().contains("Signed Evidence Attestation"));
+
+    let matrix_audit = run_cross_mode_audit_matrix(&collect_bundle, &avoid_bundle, &WorldConfig::default());
+    assert!(matrix_audit.all_passed, "audit matrix failed: {:?}", matrix_audit);
 
     // Storage rotator cap check.
     let rot_dir = dir.join("rot");
