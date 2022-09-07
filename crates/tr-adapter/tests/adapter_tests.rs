@@ -1,6 +1,7 @@
 use tr_adapter::{
-    official_target_matrix, run_adapter_compliance_harness, AdapterCommandPacket,
-    AdapterHandshake, AdapterProtocolSession, AdapterRejectionReason, CorridorViewportCalib,
+    fit_viewport_lane_calibration, official_target_matrix, run_adapter_compliance_harness,
+    verify_calibration_classification, AdapterCommandPacket, AdapterHandshake,
+    AdapterProtocolSession, AdapterRejectionReason, CorridorViewportCalib, LaneCalibrationPoint,
     LocalTargetAdapter, PixelFrameBridge, TargetAuthorization, TargetCoverageStatus,
     ADAPTER_PROTOCOL_VERSION,
 };
@@ -61,4 +62,11 @@ fn public_web_and_livestream_targets_are_rejected() {
     assert!(harness.public_play_rejected && harness.missing_permission_rejected);
     assert!(harness.authorized_local_connected && harness.replay_attack_rejected);
     assert_eq!(harness.subway_surfers_status, TargetCoverageStatus::PermissionBlocked);
+
+    let cal = fit_viewport_lane_calibration(&[
+        LaneCalibrationPoint { norm_x: 0.20, target_lane_coord: 0.0 },
+        LaneCalibrationPoint { norm_x: 0.50, target_lane_coord: 1.0 },
+        LaneCalibrationPoint { norm_x: 0.80, target_lane_coord: 2.0 },
+    ]).unwrap();
+    assert!(verify_calibration_classification(&cal));
 }

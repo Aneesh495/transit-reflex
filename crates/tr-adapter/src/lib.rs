@@ -2,11 +2,16 @@
 //! Public play pages, embedded promotional pages, and livestreams confer no automation access
 //! and are explicitly rejected by `TargetAuthorization::validate`.
 
+pub mod calib_solver;
 pub mod frame_bridge;
 pub mod live_bridge_harness;
 pub mod protocol_codec;
 pub mod subway_profile;
 
+pub use calib_solver::{
+    fit_viewport_lane_calibration, verify_calibration_classification, LaneCalibrationPoint,
+    LaneCalibrationSolution,
+};
 pub use frame_bridge::{CaptureBridgeStats, PixelFrameBridge};
 pub use live_bridge_harness::{run_adapter_compliance_harness, AdapterHarnessAudit};
 pub use protocol_codec::{AdapterProtocolSession, AdapterWireFrame};
