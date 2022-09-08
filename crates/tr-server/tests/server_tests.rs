@@ -72,4 +72,5 @@ fn live_session_handles_pause_resume_checkpoint_and_replay_export() {
     let health = build_detailed_health(&sess, &cfg);
     assert_eq!(health.tick, 10);
     assert_eq!(health.latency_ticks_configured, cfg.control_latency_ticks);
+    assert!(sess.rate_limiter.try_acquire());
 }
