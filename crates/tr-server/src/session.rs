@@ -96,6 +96,7 @@ pub struct LiveSession {
     pub counters: SessionLifecycleCounters,
     pub review_buffer: CollisionReviewBuffer,
     pub trace_recorder: crate::session_recorder::SessionTraceRecorder,
+    pub rate_limiter: crate::rate_limiter::CommandRateLimiter,
     pub last_applied_action: Action,
     pub last_decision: Option<PlannerDecision>,
     pub last_pixel_summary: Option<PixelObsSummary>,
@@ -153,6 +154,7 @@ impl LiveSession {
             counters: SessionLifecycleCounters::default(),
             review_buffer: CollisionReviewBuffer::new(180),
             trace_recorder: crate::session_recorder::SessionTraceRecorder::new(1800),
+            rate_limiter: crate::rate_limiter::CommandRateLimiter::default(),
             last_applied_action: Action::None,
             last_decision: None,
             last_pixel_summary: None,
@@ -355,6 +357,7 @@ impl LiveSession {
         self.last_pixel_summary = pix_summary;
 
         let out = step_world(&mut self.world, applied);
+        self.rate_limiter.advance_ticks(1);
         self.review_buffer.push_step(&self.world, applied, &out);
         let wall_secs = self.session_start.elapsed().as_secs_f64();
         self.trace_recorder.record_step(

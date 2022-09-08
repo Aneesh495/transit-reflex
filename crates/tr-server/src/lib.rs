@@ -4,6 +4,7 @@
 pub mod health_diagnostics;
 pub mod http;
 pub mod metrics_prom;
+pub mod rate_limiter;
 pub mod session;
 pub mod session_recorder;
 pub mod telemetry_stream;
@@ -154,6 +155,15 @@ fn handle_connection(
                 }
             };
             let mut guard = session.lock().map_err(|_| std::io::ErrorKind::Other)?;
+            if !guard.rate_limiter.try_acquire() {
+                return write_json_response(
+                    &mut stream,
+                    429,
+                    &ErrorEnvelope {
+                        error: "command rate limit exceeded".into(),
+                    },
+                );
+            }
             match guard.apply_command(cmd) {
                 Ok(()) => write_json_response(&mut stream, 200, &guard.snapshot()),
                 Err(e) => write_json_response(&mut stream, 400, &ErrorEnvelope { error: e }),
