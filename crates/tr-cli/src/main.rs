@@ -1,4 +1,5 @@
 mod acceptance;
+mod audit_cmd;
 mod bench;
 mod bench_matrix;
 mod demo;
@@ -43,6 +44,7 @@ fn main() {
         "verify" => cmd_verify(&args[2..]),
         "suite" => cmd_suite(&args[2..]),
         "bench-matrix" => cmd_bench_matrix(&args[2..]),
+        "audit-forensics" => cmd_audit_forensics(&args[2..]),
         "export-tables" => cmd_export_tables(&args[2..]),
         "capture" => cmd_capture(&args[2..]),
         "--help" | "-h" | "help" => {
@@ -60,7 +62,7 @@ fn main() {
 
 fn print_usage() {
     println!(
-        "Transit Reflex CLI\n\nCommands:\n  doctor\n  demo [--seed N] [--chunks K] [--out DIR]\n  arena [--host IP] [--port PORT]\n  live [--host IP] [--port PORT] [--seed N] [--policy MODE]\n  bench [--chunks N] [--seed-base N] [--out DIR]\n  soak [--ticks N] [--realtime-secs S] [--seed-base N] [--out DIR]\n  check-safe [--samples N] [--out DIR]\n  replay --bundle FILE\n  train [--out DIR]\n  acceptance [--out DIR] [--chunks N] [--ticks N] [--realtime-secs S]\n  verify --bundle DIR [--run-negative-controls]\n  suite [--seed-base N] [--seeds K] [--chunks C] [--out DIR]\n  bench-matrix [--seed-base N] [--seeds K] [--chunks C] [--out DIR]\n  export-tables [--out DIR]\n  capture [--seed N] [--policy MODE] [--ticks K] [--out DIR] [--mp4 FILE]"
+        "Transit Reflex CLI\n\nCommands:\n  doctor\n  demo [--seed N] [--chunks K] [--out DIR]\n  arena [--host IP] [--port PORT]\n  live [--host IP] [--port PORT] [--seed N] [--policy MODE]\n  bench [--chunks N] [--seed-base N] [--out DIR]\n  soak [--ticks N] [--realtime-secs S] [--seed-base N] [--out DIR]\n  check-safe [--samples N] [--out DIR]\n  replay --bundle FILE\n  train [--out DIR]\n  acceptance [--out DIR] [--chunks N] [--ticks N] [--realtime-secs S]\n  verify --bundle DIR [--run-negative-controls]\n  suite [--seed-base N] [--seeds K] [--chunks C] [--out DIR]\n  bench-matrix [--seed-base N] [--seeds K] [--chunks C] [--out DIR]\n  audit-forensics --bundle DIR [--out DIR]\n  export-tables [--out DIR]\n  capture [--seed N] [--policy MODE] [--ticks K] [--out DIR] [--mp4 FILE]"
     );
 }
 
@@ -256,6 +258,19 @@ fn cmd_bench_matrix(args: &[String]) -> Result<(), String> {
         rep.rows.len(),
         rep.collect_vs_greedy_distance_mw.u_statistic,
         rep.collect_vs_greedy_distance_mw.p_value_approx
+    );
+    Ok(())
+}
+
+fn cmd_audit_forensics(args: &[String]) -> Result<(), String> {
+    let bundle_dir = PathBuf::from(
+        get_arg(args, "--bundle").ok_or_else(|| "--bundle <DIR> is required".to_string())?,
+    );
+    let out_dir = PathBuf::from(get_arg(args, "--out").unwrap_or_else(|| "runs/forensics".into()));
+    let rep = audit_cmd::run_deep_forensics_audit(&bundle_dir, &out_dir)?;
+    println!(
+        "Deep forensics audit completed (attested={}, cross_mode_ok={}, merkle_ok={})",
+        rep.attestation.overall_attested, rep.cross_mode_matrix.all_passed, rep.merkle_verified
     );
     Ok(())
 }
