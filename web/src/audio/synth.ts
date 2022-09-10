@@ -1,6 +1,7 @@
 import { BroadcastFrame } from "../types.js";
 import { FoleyDspProcessor } from "./foley_dsp.js";
 import { RailSequencer } from "./sequencer.js";
+import { SpatialDopplerMixer } from "./spatial_mix.js";
 
 /** Procedural Web Audio API synthesizer for Transit Reflex sound feedback. */
 export class SoundEngine {
@@ -9,6 +10,7 @@ export class SoundEngine {
   private railGain: GainNode | null = null;
   private foley = new FoleyDspProcessor();
   private sequencer = new RailSequencer();
+  private doppler = new SpatialDopplerMixer();
   private muted = false;
 
   public setMuted(m: boolean): void {
@@ -53,6 +55,7 @@ export class SoundEngine {
 
   public updateSpatialFoley(frame: BroadcastFrame): void {
     this.foley.updateFromFrame(this.ctx, this.muted, frame);
+    this.doppler.updateFromFrame(this.ctx, this.muted, frame);
     this.sequencer.tick(
       this.ctx,
       this.muted,
