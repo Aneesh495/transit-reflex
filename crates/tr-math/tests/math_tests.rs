@@ -1,13 +1,15 @@
 use tr_math::{
     benjamini_hochberg_fdr, capsule_vs_capsule_clearance, chebyshev_nodes,
-    compute_curved_swept_clearance, cosine_ease_interval, cubic_hermite_vec3, derive_seed,
-    fit_polynomial_ridge, kolmogorov_smirnov_two_sample, legendre_poly, mann_whitney_u_test,
-    max_corridor_curvature_rad, paired_bootstrap_diff_ci, richardson_derivative,
-    rts_smooth_trajectory_3d, simpson_quadrature, summarize_quantiles, swept_capsule_vs_aabb,
-    swept_capsule_vs_capsule, Aabb3, AabbBvh, BinomialConfidence, Box3Interval, BvhItem, Capsule3,
-    CorridorSpline, Fixed32_32, FixedVec3, FrenetCorridorEnvelope, FrustumPlanes, FrustumSensor,
-    Interval, LongitudinalBucket, Mat4, MatrixF64, Quat, RampWedge3, Ray3, SplitMix64, TickClock,
-    Vec3,
+    compute_chatter_index, compute_curved_swept_clearance, cosine_ease_interval,
+    cubic_hermite_vec3, derive_seed, fit_huber_irls, fit_polynomial_ridge,
+    kolmogorov_smirnov_two_sample, legendre_poly, mann_whitney_u_test, max_corridor_curvature_rad,
+    median_and_mad, paired_bootstrap_diff_ci, richardson_derivative, rts_smooth_trajectory_3d,
+    sample_minimum_jerk_3d, simpson_quadrature, summarize_quantiles, swept_capsule_vs_aabb,
+    swept_capsule_vs_capsule, trimmed_mean, tukey_biweight_location, winsorize_samples,
+    analyze_discrete_spectrum, Aabb3, AabbBvh, BinomialConfidence, Box3Interval, BvhItem, Capsule3,
+    ConvexHull2D, CorridorSpline, Fixed32_32, FixedVec3, FrenetCorridorEnvelope, FrustumPlanes,
+    FrustumSensor, Interval, LongitudinalBucket, Mat4, MatrixF64, Quat, RampWedge3, Ray3,
+    SplitMix64, TickClock, Vec2, Vec3,
 };
 
 #[test]
@@ -223,4 +225,40 @@ fn fixed_point_and_statistical_helpers_are_accurate() {
     let rts = rts_smooth_trajectory_3d(&ticks_sm, &pos_sm, 1.0 / 60.0, 1.0, 0.002);
     assert_eq!(rts.samples.len(), 12);
     assert!(rts.max_speed_mps > 10.0);
+
+    let hub = fit_huber_irls(&[0.0, 1.0, 2.0, 3.0, 4.0], &[1.0, 3.0, 5.0, 50.0, 9.0], 1.5, 10).unwrap();
+    assert!((hub.slope - 2.0).abs() < 0.25 && hub.outlier_count >= 1);
+    let (med, mad) = median_and_mad(&[1.0, 2.0, 3.0, 4.0, 100.0]);
+    assert_eq!(med, 3.0);
+    assert!(mad > 0.0);
+    assert!(tukey_biweight_location(&[1.0, 2.0, 2.5, 3.0, 50.0], 4.685, 8) < 5.0);
+    assert!((trimmed_mean(&[1.0, 2.0, 3.0, 4.0, 100.0], 0.2) - 3.0).abs() < 1e-6);
+    assert_eq!(winsorize_samples(&[0.0, 5.0, 100.0], 0.1, 0.9).len(), 3);
+    let sig: Vec<f64> = (0..16).map(|i| ((i as f64) * 0.5).sin()).collect();
+    assert!(analyze_discrete_spectrum(&sig, 60.0).total_ac_power > 0.0);
+    assert!(compute_chatter_index(&[0, 1, 0, 1, 0]) > 0.5);
+
+    let mj = sample_minimum_jerk_3d(
+        Vec3::ZERO,
+        Vec3::new(0.0, 0.0, 20.0),
+        Vec3::ZERO,
+        Vec3::new(2.5, 0.0, 12.0),
+        Vec3::new(0.0, 0.0, 20.0),
+        Vec3::ZERO,
+        0.6,
+        13,
+    );
+    assert_eq!(mj.positions.len(), 13);
+    assert!(mj.arc_length_m >= 12.0 && mj.rms_jerk_mps3 > 0.0);
+
+    let hull = ConvexHull2D::from_points(&[
+        Vec2::new(0.0, 0.0),
+        Vec2::new(2.0, 0.0),
+        Vec2::new(2.0, 2.0),
+        Vec2::new(0.0, 2.0),
+        Vec2::new(1.0, 1.0),
+    ]);
+    assert!((hull.area() - 4.0).abs() < 1e-6 && hull.contains(Vec2::new(1.0, 1.0), 1e-6));
+    assert!(hull.minkowski_inflate(0.5).area() > 4.0);
+    assert!((hull.distance_to_point(Vec2::new(3.0, 1.0)) - 1.0).abs() < 1e-6);
 }
