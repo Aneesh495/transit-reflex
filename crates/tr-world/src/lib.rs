@@ -4,6 +4,7 @@
 pub mod actions;
 pub mod biome_lighting;
 pub mod checkpoint;
+pub mod checkpoint_ledger;
 pub mod config;
 pub mod corridor_events;
 pub mod corridor_physics_audit;
@@ -16,6 +17,8 @@ pub mod multi_track_scheduler;
 pub mod physics_substep;
 pub mod ring_history;
 pub mod scenery;
+pub mod spatial_grid;
+pub mod telemetry_aggregator;
 pub mod world;
 
 pub use actions::{Action, Posture};
@@ -24,6 +27,7 @@ pub use biome_lighting::{
     CatenaryGantrySpan,
 };
 pub use checkpoint::{WorldCheckpoint, CHECKPOINT_FORMAT_VERSION};
+pub use checkpoint_ledger::{CheckpointAnchorEntry, CheckpointAnchorLedger};
 pub use config::{
     DifficultyStratum, ThemeVariant, WorldConfig, CORRIDOR_HALF_WIDTH, LANE_WIDTH, LANE_X,
     NUM_LANES,
@@ -51,6 +55,10 @@ pub use multi_track_scheduler::{
 pub use physics_substep::{audit_480hz_substep_parity, SubstepParityReport};
 pub use ring_history::{CollisionReviewBuffer, ReviewFrame};
 pub use scenery::{generate_viaduct_bays, RunnerPose, ThemeLightingProfile, ViaductBay};
+pub use spatial_grid::{CorridorSpatialGrid, GridCellDensity, GRID_CELL_LEN_M};
+pub use telemetry_aggregator::{
+    summarize_episode_cohort, CohortTelemetrySummary, EpisodeKpiCollector, EpisodeKpiSummary,
+};
 pub use world::{
     nearest_lane, step_world, CrashInfo, CrashReason, PlayerState, StepOutcome, TickEvent,
     WorldState,
