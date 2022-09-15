@@ -3,11 +3,12 @@ use tr_world::{
     audit_480hz_substep_parity, audit_corridor_physics_continuity, audit_opposing_vehicle_spacing,
     build_motion_profile_table, compute_atmosphere_lut, generate_catenary_spans,
     generate_viaduct_bays, lane_transition_lateral_bound_m, minimum_reaction_distance_m,
-    runner_specific_energy, step_world, Action, CameraRigState, ChunkActivityBin,
-    CoinOpportunityAudit, CoinPlacementKind, CollisionReviewBuffer, DifficultyStratum,
-    EpisodeActivityProfiler, EventLedger, FluxCoin, KinematicEnvelope, Lane, Obstacle,
-    ObstacleKind, OneWayFork, Posture, RunnerPose, SurfaceKind, SurfaceSegment,
-    ThemeLightingProfile, ThemeVariant, WorldCheckpoint, WorldConfig, WorldState,
+    runner_specific_energy, step_world, summarize_episode_cohort, Action, CameraRigState,
+    CheckpointAnchorLedger, ChunkActivityBin, CoinOpportunityAudit, CoinPlacementKind,
+    CollisionReviewBuffer, CorridorSpatialGrid, DifficultyStratum, EpisodeActivityProfiler,
+    EpisodeKpiCollector, EventLedger, FluxCoin, KinematicEnvelope, Lane, Obstacle, ObstacleKind,
+    OneWayFork, Posture, RunnerPose, SurfaceKind, SurfaceSegment, ThemeLightingProfile,
+    ThemeVariant, WorldCheckpoint, WorldConfig, WorldState, GRID_CELL_LEN_M,
 };
 
 #[test]
@@ -246,4 +247,25 @@ fn collision_review_buffer_and_opportunity_audit_work() {
     let cont = audit_corridor_physics_continuity(&w_sub, &[Action::None; 12], &cfg2);
     assert!(cont.physics_invariants_hold && cont.ticks_audited == 12);
     let _lat_pt = lane_transition_lateral_bound_m(Lane::CENTER, Lane::RIGHT, 0.5);
+
+    let grid = CorridorSpatialGrid::build(GRID_CELL_LEN_M, &w.obstacles, &w.coins);
+    let _occ = grid.occupancy_spectrum(&w.obstacles);
+    let _q_obs = grid.query_obstacle_indices(0.0, 60.0);
+    let _q_coin = grid.query_coin_indices(0.0, 60.0, &w.coins, Some(Lane::CENTER));
+
+    let mut w_kpi = WorldState::new(99, DifficultyStratum::Calm, ThemeVariant::MagRailSector9, cfg2.clone());
+    let mut kpi = EpisodeKpiCollector::new(&w_kpi);
+    for _ in 0..5 {
+        let out = step_world(&mut w_kpi, Action::None);
+        kpi.record_step(Action::None, &out);
+    }
+    let cohort = summarize_episode_cohort(vec![kpi.finalize(&w_kpi)]);
+    assert_eq!(cohort.total_episodes, 1);
+    assert!((cohort.survival_rate - 1.0).abs() < 1e-9);
+
+    let mut cp_ledger = CheckpointAnchorLedger::new(8);
+    cp_ledger.record_world(&w_kpi, "test").unwrap();
+    step_world(&mut w_kpi, Action::None);
+    cp_ledger.record_world(&w_kpi, "test").unwrap();
+    assert!(cp_ledger.is_chain_valid() && cp_ledger.total_recorded == 2);
 }
