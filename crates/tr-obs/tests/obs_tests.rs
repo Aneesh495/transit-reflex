@@ -1,7 +1,8 @@
 use tr_math::{Aabb3, Vec3};
 use tr_obs::{
-    analyze_horizon_depth_bands, detect_hough_rail_lines, estimate_lane_optical_flow,
-    extract_depth_contours, extract_pixel_hog, render_pixel_frame, AlphaBetaPixelTracker,
+    analyze_horizon_depth_bands, audit_pixel_projection_across_themes, detect_hough_rail_lines,
+    estimate_lane_optical_flow, extract_depth_contours, extract_normalized_luminance,
+    extract_pixel_hog, render_pixel_frame, unproject_pixel_depth_cloud, AlphaBetaPixelTracker,
     LatencyBuffer, ObsError, PixelVisionDecoder, StructuredObs, VisionTrackAssociator,
     VisionTrackerEvaluator, HOG_DIM,
 };
@@ -145,5 +146,12 @@ fn pixel_vision_decoder_is_invariant_across_all_theme_skins() {
     assoc.step(&sum, w.player.vel.z, cfg.dt_secs);
     let rep_assoc = assoc.summarize();
     assert_eq!(rep_assoc.frames_processed, 1);
+    let proj_checks = audit_pixel_projection_across_themes(&w, &cfg);
+    assert_eq!(proj_checks.len(), 4);
+    assert!(proj_checks.iter().all(|c| c.skin_invariant_hash == proj_checks[0].skin_invariant_hash));
+    let pc = unproject_pixel_depth_cloud(&frame, 60.0, 512);
+    assert!(pc.valid_points > 0 && pc.closest_obstacle_m < 50.0);
+    let nl = extract_normalized_luminance(&frame);
+    assert!(nl.dynamic_range > 0.0 && nl.normalized_luma.len() == frame.width * frame.height);
     let _ = Action::None;
 }
