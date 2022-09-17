@@ -2,7 +2,10 @@
 //! finite-horizon structured observations with occlusion raycasting, latency buffers,
 //! and skin-independent pixel-frame rendering and decoding.
 
+pub mod calibration_check;
+pub mod contrast_enhancer;
 pub mod depth_contour;
+pub mod depth_projection;
 pub mod hough_lanes;
 pub mod kalman_tracker;
 pub mod optical_flow;
@@ -13,7 +16,12 @@ pub mod structured;
 pub mod track_association;
 pub mod tracker_eval;
 
+pub use calibration_check::{audit_pixel_projection_across_themes, VisionProjectionCheck};
+pub use contrast_enhancer::{extract_normalized_luminance, NormalizedLuminanceFrame};
 pub use depth_contour::{extract_depth_contours, ContourBlob, DepthContourFrame};
+pub use depth_projection::{
+    unproject_pixel_depth_cloud, DepthPointCloudSummary, ProjectedVoxelSample,
+};
 pub use hough_lanes::{detect_hough_rail_lines, HoughLaneDetection, HoughRailLine};
 pub use kalman_tracker::{AlphaBetaPixelTracker, LaneTrack};
 pub use optical_flow::{
