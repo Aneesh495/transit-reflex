@@ -1,7 +1,8 @@
 use tr_math::{Aabb3, Vec2, Vec3};
 use tr_safety::{
-    abstract_state_in_domain, audit_regulator_edges, build_global_invariant_ledger,
-    certify_discrete_cbf_trace, check_domain_scope, compose_verified_tube_bundle,
+    abstract_state_in_domain, analyze_speed_safety_envelope, audit_empty_track_invariant_core,
+    audit_regulator_edges, build_global_invariant_ledger, certify_discrete_cbf_trace,
+    check_domain_scope, check_straight_horizon_interval, compose_verified_tube_bundle,
     compute_viability_kernel, run_boundary_manifold_fuzz, verify_escape_reachability_tree,
     verify_inductive_tube, verify_longitudinal_safe_polytopes, AbstractState, ConvexPolygon2D,
     HalfPlane2D, OutOfScopeReason, Zonotope3,
@@ -87,4 +88,14 @@ fn inductive_tube_verifier_encloses_multi_step_trajectory() {
     let tube = compose_verified_tube_bundle(&w, &[Action::None; 8], 0.3, &cfg);
     assert!(tube.all_tubes_connected && tube.segments.len() == 8);
     assert!(tube.to_markdown().contains("Corridor Safe Tube Bundle"));
+
+    let far_box2 = Aabb3::new(Vec3::new(4.0, 0.0, 30.0), Vec3::new(5.0, 2.0, 32.0));
+    let bnd = check_straight_horizon_interval(Vec3::ZERO, &far_box2, Vec3::ZERO, 1.5, &cfg);
+    assert!(bnd.strictly_safe_after_radius && bnd.subdiv_iterations > 1);
+
+    let cis = audit_empty_track_invariant_core(123, &cfg);
+    assert!(cis.recurrent_safe_core_exists && cis.invariant_cells > 0);
+
+    let env_audit = analyze_speed_safety_envelope(8, 22.0, &cfg);
+    assert!(env_audit.all_declared_speeds_feasible && env_audit.theoretical_max_safe_speed_mps > cfg.v_fwd_max);
 }
