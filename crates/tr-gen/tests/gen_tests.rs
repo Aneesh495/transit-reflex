@@ -1,7 +1,8 @@
 use tr_gen::{
     audit_chunk_stream, audit_composite_suite, audit_generator_distribution, audit_handoff_chain,
-    build_and_verify_motif_chain, build_pattern_chunk, catalog_pattern_matrix, classify_failure,
-    compile_motif_corpus, run_generator_stress_matrix, run_seed_census,
+    build_and_verify_motif_chain, build_difficulty_calibration_corpus, build_pattern_chunk,
+    catalog_pattern_matrix, classify_failure, compile_motif_corpus,
+    measure_generator_pairwise_coverage, run_generator_stress_matrix, run_seed_census,
     standard_adversarial_motif_sequence, ChunkGenerator, CorridorMotifKind, FailureTaxonomy,
     PatternKind, StressPointConfig, ViabilityProver,
 };
@@ -140,4 +141,13 @@ fn chunk_stream_audit_has_zero_lead_time_violations() {
         &cfg,
     );
     assert!(chain_res.any_entry_reaches_exit && chain_res.reachable_lane_count() > 0);
+
+    let cov = measure_generator_pairwise_coverage(888, DifficultyStratum::DualFeasible, 12, &cfg);
+    assert!(cov.certified_ratio > 0.99 && cov.dual_feasible_ratio > 0.99);
+    assert!(cov.to_markdown().contains("patterns="));
+
+    let cal_corp = build_difficulty_calibration_corpus(404, 4, &cfg);
+    assert_eq!(cal_corp.strata.len(), 4);
+    assert!(cal_corp.to_markdown().contains("Stratum"));
+    assert!(cal_corp.to_csv().starts_with("stratum,chunks"));
 }
