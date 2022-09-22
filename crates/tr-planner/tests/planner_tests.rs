@@ -2,11 +2,12 @@ use tr_gen::ChunkGenerator;
 use tr_obs::{render_pixel_frame, LatencyBuffer, StructuredObs};
 use tr_planner::{
     action_matches_escape_lane, analyze_coin_opportunity_dag, build_lane_arrival_schedule,
-    compare_collect_vs_avoid, compute_corridor_horizon_certificate, evaluate_pareto_frontier,
-    measure_oracle_regret, obstacle_arrival_interval_secs, BranchBoundConfig, BranchBoundPlanner,
-    CbfSafetyShield, ContingencyMpcPlanner, DpCorridorSolver, DpSolverConfig, GreedyReflexBaseline,
-    MctsConfig, MctsSafetyPlanner, ObservationAgent, OracleEvaluator, PixelFrameAgent,
-    PlannerConfig, PolicyMode, PrivilegedOracle, SafeTimedPlanner,
+    compare_collect_vs_avoid, compute_action_pareto_front, compute_corridor_coin_heatmap,
+    compute_corridor_horizon_certificate, evaluate_pareto_frontier, measure_oracle_regret,
+    obstacle_arrival_interval_secs, BranchBoundConfig, BranchBoundPlanner, CbfSafetyShield, ContingencyMpcPlanner,
+    CvarRiskPlanner, DpCorridorSolver, DpSolverConfig, GreedyReflexBaseline, MctsConfig,
+    MctsSafetyPlanner, ObservationAgent, OracleEvaluator, PixelFrameAgent, PlannerConfig,
+    PolicyMode, PrivilegedOracle, SafeTimedPlanner,
 };
 use tr_world::{step_world, Action, DifficultyStratum, ThemeVariant, WorldConfig, WorldState};
 
@@ -204,4 +205,15 @@ fn route_comparator_and_regret_attribution_run_cleanly() {
     let (cm_ok, _, cm_ticks, _) = run_seed_with_agent(77, DifficultyStratum::Standard, 4, &mut cmpc);
     assert!(cm_ok && cm_ticks > 200);
     assert!(cmpc.last_trace.is_some());
+
+    let mut cvar = CvarRiskPlanner::new(false, 0.4);
+    let (cv_ok, _, cv_ticks, _) = run_seed_with_agent(77, DifficultyStratum::Standard, 4, &mut cvar);
+    assert!(cv_ok && cv_ticks > 200);
+    assert!(cvar.last_trace.is_some());
+
+    let pfront = compute_action_pareto_front(&obs_sched, &cfg, Action::None, false);
+    assert!(!pfront.points.is_empty() && pfront.front_zero_count > 0);
+
+    let hm = compute_corridor_coin_heatmap(&obs_sched, 12, false, &cfg);
+    assert_eq!(hm.cells.len(), 36);
 }
