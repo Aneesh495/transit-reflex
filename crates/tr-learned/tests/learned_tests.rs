@@ -1,9 +1,10 @@
 use tr_learned::{
-    collect_expert_dataset, compute_calibration, extract_features, run_dagger_refinement,
-    run_feature_ablation_suite, run_hyperparam_sweep, run_seed_block_cross_validation,
-    summarize_held_out_seeds, train_and_evaluate, train_distilled_student_with_uncertainty_guard,
-    train_with_curriculum, HyperparamConfig, LearnedEnsembleAgent, LinearBaselineAgent,
-    LinearQBaseline,
+    collect_expert_dataset, compute_calibration, evaluate_rollout_gae_diagnostics,
+    extract_features, run_dagger_refinement, run_feature_ablation_suite, run_hyperparam_sweep,
+    run_seed_block_cross_validation, summarize_held_out_seeds, train_and_evaluate,
+    train_distilled_student_with_uncertainty_guard, train_with_curriculum, FeatureShiftBaseline,
+    HyperparamConfig, LearnedEnsembleAgent, LinearBaselineAgent, LinearQBaseline,
+    OnlineCalibrationMonitor,
 };
 use tr_math::{Aabb3, Vec3};
 use tr_obs::{LatencyBuffer, StructuredObs};
@@ -105,4 +106,23 @@ fn distillation_guard_calibrates_temperature_and_agreement() {
     let cv = run_seed_block_cross_validation(&[101, 102], 2, 3, &cfg);
     assert_eq!(cv.folds.len(), 2);
     assert!(cv.to_markdown().contains("Cross-Validation"));
+
+    let samp = collect_expert_dataset(&[101], 2, &cfg);
+    let base = FeatureShiftBaseline::fit_from_samples(&samp);
+    let mut mon = OnlineCalibrationMonitor::new(base);
+    let net_tmp = report_sample_net(&cfg);
+    for (x, _) in samp.iter().take(20) {
+        mon.observe(x, &net_tmp);
+    }
+    let drift = mon.report();
+    assert_eq!(drift.live_samples_observed, 20);
+    assert!(drift.mean_feature_zscore < 3.0);
+
+    let gae = evaluate_rollout_gae_diagnostics(&net_tmp, 101, 45, 0.99, 0.95, &cfg);
+    assert_eq!(gae.total_steps, 45);
+    assert!(gae.total_discounted_return.is_finite());
+}
+
+fn report_sample_net(_cfg: &WorldConfig) -> tr_learned::LearnedScorerNet {
+    tr_learned::LearnedScorerNet::init(42)
 }
