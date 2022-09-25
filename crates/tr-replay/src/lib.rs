@@ -1,18 +1,25 @@
 pub mod binary_codec;
 pub mod delta_stream;
+pub mod diff_visualizer;
 pub mod forensic_audit;
 pub mod frame_index;
+pub mod replay_filters;
 pub mod segmented;
 pub mod soak_ledger;
 pub mod stream_compactor;
 
 pub use binary_codec::{decode_binary_replay, encode_binary_replay, BinaryReplayHeader};
 pub use delta_stream::{crc32_ieee, DeltaSnapshotStream, QuantizedDeltaFrame};
+pub use diff_visualizer::{analyze_paired_replay_divergence, ReplayDivergenceReport};
 pub use forensic_audit::{
     audit_replay_forensics, AttributionClass, ClearanceQuantiles, ForensicIncidentWindow,
     ReplayForensicSummary,
 };
 pub use frame_index::{diff_replay_bundles, KeyframeAnchor, ReplayDiffReport, ReplaySeekIndex};
+pub use replay_filters::{
+    compute_action_markov_summary, query_replay_window, ActionMarkovSummary,
+    ReplayWindowQueryReport,
+};
 pub use segmented::{
     rle_decode_actions, rle_encode_actions, SessionLifecycleCounters, SoakSegmentRecord,
 };
