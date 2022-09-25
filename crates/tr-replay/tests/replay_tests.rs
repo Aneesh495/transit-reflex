@@ -1,9 +1,10 @@
 use tr_math::Vec3;
 use tr_replay::{
-    audit_replay_forensics, audit_soak_continuity, build_merkle_replay_archive, crc32_ieee,
-    decode_binary_replay, diff_replay_bundles, encode_binary_replay, rle_decode_actions,
-    rle_encode_actions, verify_merkle_archive_integrity, DeltaSnapshotStream, ReplayBundle,
-    ReplaySeekIndex, SessionLifecycleCounters, SoakSegmentRecord,
+    analyze_paired_replay_divergence, audit_replay_forensics, audit_soak_continuity,
+    build_merkle_replay_archive, crc32_ieee, decode_binary_replay, diff_replay_bundles,
+    encode_binary_replay, query_replay_window, rle_decode_actions, rle_encode_actions,
+    verify_merkle_archive_integrity, DeltaSnapshotStream, ReplayBundle, ReplaySeekIndex,
+    SessionLifecycleCounters, SoakSegmentRecord,
 };
 use tr_world::{DifficultyStratum, ThemeVariant, WorldConfig};
 
@@ -118,4 +119,12 @@ fn rle_action_codec_round_trips_exact_ticks() {
 
     let merkle = build_merkle_replay_archive(&bundle, 120);
     assert!(verify_merkle_archive_integrity(&merkle));
+
+    let div = analyze_paired_replay_divergence(&bundle, &bundle, 120).unwrap();
+    assert_eq!(div.total_action_diffs, 0);
+    assert!(div.to_markdown().contains("Action diffs=`0`"));
+
+    let qrep = query_replay_window(&bundle, 0, bundle.total_ticks);
+    assert_eq!(qrep.window_ticks as u64, bundle.total_ticks);
+    assert!(qrep.to_markdown().contains("Window"));
 }
