@@ -3,11 +3,14 @@ use std::fs;
 use tr_gen::ChunkGenerator;
 use tr_obs::{LatencyBuffer, StructuredObs};
 use tr_planner::{ObservationAgent, PlannerConfig, PolicyMode, SafeTimedPlanner};
-use tr_replay::{replay_bundle, ReplayBundle, ReplayCheckpointRef, StorageRotator};
+use tr_replay::{
+    replay_bundle, ReplayBundle, ReplayCheckpointRef, SessionLifecycleCounters, StorageRotator,
+};
 use tr_verify::{
-    assemble_signed_attestation, audit_differential_stability, evaluate_compliance_checklist,
+    assemble_signed_attestation, audit_differential_stability, certify_soak_endurance,
+    check_replay_structural_sanity, compare_evidence_manifests, evaluate_compliance_checklist,
     run_cross_mode_audit_matrix, run_extended_negative_controls, run_semantic_negative_controls,
-    verify_independent_kinematics, AcceptanceSummary, EvidenceVerifier,
+    verify_independent_kinematics, AcceptanceSummary, EvidenceVerifier, FULL_ENDURANCE_GATE_SECS,
 };
 use tr_world::{step_world, DifficultyStratum, ThemeVariant, TickEvent, WorldConfig, WorldState};
 
@@ -178,6 +181,18 @@ fn valid_bundle_passes_verifier_and_all_four_negative_controls_reject() {
 
     let matrix_audit = run_cross_mode_audit_matrix(&collect_bundle, &avoid_bundle, &WorldConfig::default());
     assert!(matrix_audit.all_passed, "audit matrix failed: {:?}", matrix_audit);
+
+    let soak_cert = certify_soak_endurance(&collect_bundle, &[], SessionLifecycleCounters::default());
+    assert!(soak_cert.merkle_verified && !soak_cert.full_24h_endurance_satisfied);
+    assert!(soak_cert.remaining_endurance_secs <= FULL_ENDURANCE_GATE_SECS);
+    assert!(soak_cert.to_markdown().contains("open remaining"));
+
+    let mcmp = compare_evidence_manifests(&dir, &dir).unwrap();
+    assert_eq!(mcmp.modified_count, 0);
+    assert_eq!(mcmp.identical_count, mcmp.total_files_compared);
+
+    let san = check_replay_structural_sanity(&collect_bundle);
+    assert!(san.sanity_passed);
 
     // Storage rotator cap check.
     let rot_dir = dir.join("rot");
