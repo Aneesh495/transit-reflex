@@ -1,16 +1,26 @@
 pub mod audit_matrix;
 pub mod audit_rules;
 pub mod differential_oracle;
+pub mod hash_audit_tree;
 pub mod independent_physics;
 pub mod neg_controls_ext;
+pub mod replay_sanity;
 pub mod report_bundle;
+pub mod soak_certifier;
 
 pub use audit_matrix::{run_cross_mode_audit_matrix, AuditMatrixReport, InvarianceAssertionRow};
 pub use audit_rules::{evaluate_compliance_checklist, AuditRuleVerdict, ComplianceChecklistReport};
 pub use differential_oracle::{audit_differential_stability, NumericalStabilityReport};
+pub use hash_audit_tree::{
+    compare_evidence_manifests, ArtifactDeltaEntry, BundleManifestComparison,
+};
 pub use independent_physics::{verify_independent_kinematics, IndependentPhysicsAudit};
 pub use neg_controls_ext::run_extended_negative_controls;
+pub use replay_sanity::{check_replay_structural_sanity, ReplaySanityReport};
 pub use report_bundle::{assemble_signed_attestation, SignedAttestationBundle};
+pub use soak_certifier::{
+    certify_soak_endurance, EnduranceSoakCertificate, FULL_ENDURANCE_GATE_SECS,
+};
 
 use std::collections::BTreeMap;
 use std::fs;
