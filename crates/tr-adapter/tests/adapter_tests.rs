@@ -1,9 +1,9 @@
 use tr_adapter::{
     fit_viewport_lane_calibration, official_target_matrix, run_adapter_compliance_harness,
     verify_calibration_classification, AdapterCommandPacket, AdapterHandshake,
-    AdapterProtocolSession, AdapterRejectionReason, CorridorViewportCalib, LaneCalibrationPoint,
-    LocalTargetAdapter, PixelFrameBridge, TargetAuthorization, TargetCoverageStatus,
-    ADAPTER_PROTOCOL_VERSION,
+    AdapterProtocolSession, AdapterRejectionReason, CaptureClockSynchronizer,
+    CorridorViewportCalib, LaneCalibrationPoint, LocalTargetAdapter, PixelFrameBridge,
+    TargetAuthorization, TargetCoverageStatus, ADAPTER_PROTOCOL_VERSION,
 };
 use tr_world::{Action, Lane, WorldConfig};
 
@@ -69,4 +69,9 @@ fn public_web_and_livestream_targets_are_rejected() {
         LaneCalibrationPoint { norm_x: 0.80, target_lane_coord: 2.0 },
     ]).unwrap();
     assert!(verify_calibration_classification(&cal));
+
+    let mut clk = CaptureClockSynchronizer::default();
+    clk.observe_frame_timestamp(1000.0, 1);
+    clk.observe_frame_timestamp(1016.7, 2);
+    assert!(clk.status().synchronized);
 }

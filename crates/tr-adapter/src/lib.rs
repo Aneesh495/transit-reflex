@@ -7,6 +7,7 @@ pub mod frame_bridge;
 pub mod live_bridge_harness;
 pub mod protocol_codec;
 pub mod subway_profile;
+pub mod sync_clock;
 
 pub use calib_solver::{
     fit_viewport_lane_calibration, verify_calibration_classification, LaneCalibrationPoint,
@@ -18,6 +19,7 @@ pub use protocol_codec::{AdapterProtocolSession, AdapterWireFrame};
 pub use subway_profile::{
     official_target_matrix, AdapterCommandPacket, CorridorViewportCalib, TargetProfileDescriptor,
 };
+pub use sync_clock::{CaptureClockSynchronizer, ClockSyncStatus};
 
 use serde::{Deserialize, Serialize};
 use tr_obs::StructuredObs;
