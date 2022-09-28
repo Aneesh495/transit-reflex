@@ -6,9 +6,11 @@ pub mod http;
 pub mod metrics_prom;
 pub mod rate_limiter;
 pub mod session;
+pub mod session_inspector;
 pub mod session_recorder;
 pub mod telemetry_stream;
 pub mod ws;
+pub mod ws_protocol_ext;
 
 use std::fs;
 use std::net::{TcpListener, TcpStream};
@@ -333,6 +335,13 @@ fn handle_connection(
                 )],
                 csv.as_bytes(),
             )
+        }
+        ("GET", "/api/session/stats") => {
+            let stats = {
+                let guard = session.lock().map_err(|_| std::io::ErrorKind::Other)?;
+                session_inspector::summarize_live_session_stats(&guard)
+            };
+            write_json_response(&mut stream, 200, &stats)
         }
         ("GET", "/metrics") => {
             let text = {
