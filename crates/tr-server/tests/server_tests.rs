@@ -2,10 +2,12 @@ use tr_planner::PolicyMode;
 use tr_server::health_diagnostics::build_detailed_health;
 use tr_server::metrics_prom::render_prometheus_metrics;
 use tr_server::session::{LiveSession, SessionCommand};
+use tr_server::session_inspector::summarize_live_session_stats;
 use tr_server::telemetry_stream::{
     build_adapter_status_payload, build_composite_suite_payload, build_safety_audit_payload,
 };
 use tr_server::ws::{base64_encode, compute_accept_key};
+use tr_server::ws_protocol_ext::WsStreamSequencer;
 use tr_world::{DifficultyStratum, ThemeVariant, WorldCheckpoint, WorldConfig};
 
 #[test]
@@ -73,4 +75,13 @@ fn live_session_handles_pause_resume_checkpoint_and_replay_export() {
     assert_eq!(health.tick, 10);
     assert_eq!(health.latency_ticks_configured, cfg.control_latency_ticks);
     assert!(sess.rate_limiter.try_acquire());
+
+    let mut wseq = WsStreamSequencer::default();
+    wseq.record_emit(1);
+    wseq.record_emit(2);
+    wseq.record_emit(4);
+    assert_eq!(wseq.skipped_tick_gaps, 1);
+
+    let st = summarize_live_session_stats(&sess);
+    assert_eq!(st.tick, 10);
 }
