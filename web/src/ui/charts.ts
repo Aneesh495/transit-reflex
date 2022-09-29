@@ -1,11 +1,15 @@
 import { BroadcastFrame } from "../types.js";
 import { TacticalRadarCanvas } from "../webgl/hud_canvas2d.js";
+import { ClientLatencyTracker } from "./latency_meter.js";
+import { TrajectoryStabilitySummary } from "./trajectory_inspector.js";
 
 /** Real-time scrolling multi-trace canvas plotting Speed, Safety Slack, Clearance, and Render FPS. */
 export class TelemetryChartPanel {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
   private radar: TacticalRadarCanvas | null = null;
+  private stabilitySummary = new TrajectoryStabilitySummary();
+  private latencyTracker = new ClientLatencyTracker();
   private speedHist: number[] = [];
   private slackHist: number[] = [];
   private fpsHist: number[] = [];
@@ -24,6 +28,8 @@ export class TelemetryChartPanel {
 
   public pushFrame(frame: BroadcastFrame, renderFps: number): void {
     this.radar?.render(frame);
+    this.stabilitySummary.ingest(frame);
+    this.latencyTracker.sample(performance.now());
     this.speedHist.push(frame.player_vel.z);
     const slackMs = frame.decision ? frame.decision.safe_action_slack_secs * 1000.0 : 0.0;
     this.slackHist.push(Math.min(1000.0, slackMs));

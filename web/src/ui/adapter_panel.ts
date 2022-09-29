@@ -1,3 +1,4 @@
+import { formatControlContractSummary } from "./controls_help.js";
 import { ExperimentLabController } from "./experiment_lab.js";
 import { HealthDiagnosticsView } from "./policy_matrix.js";
 
@@ -52,6 +53,7 @@ export class DiagnosticsInspector {
           (t: { id: string; status: string; terms_reference: string }) =>
             `- ${t.id}: [${t.status}] (${t.terms_reference})`,
         ),
+        formatControlContractSummary(),
       ];
       this.outEl.textContent = lines.join("\n");
     } catch (err) {

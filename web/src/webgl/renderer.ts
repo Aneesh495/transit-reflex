@@ -6,8 +6,11 @@ import { drawExtended3dOverlays } from "./overlays3d.js";
 import { ParticleSystem } from "./particles.js";
 import { MaterialBank } from "./pbr_materials.js";
 import { drawProceduralCityscape } from "./procedural_city.js";
+import { drawCorridorSafetyEnvelope } from "./corridor_hud_mesh.js";
 import { drawDynamicCorridorLighting } from "./corridor_lights.js";
+import { drawTunnelSpeedRings } from "./horizon_rings.js";
 import { drawCorridorProps } from "./instanced_props.js";
+import { drawDistanceMilestones } from "./track_markers.js";
 import { drawDetailedObstacle } from "./scenery_meshes.js";
 import { SkyDomeLayer } from "./sky_dome.js";
 import { compileProgram, LINE_FRAG_SRC, LINE_VERT_SRC, MESH_FRAG_SRC, MESH_VERT_SRC } from "./shaders.js";
@@ -180,6 +183,9 @@ export class TransitRenderer {
 
     drawCorridorProps(p.z, timeSec, railColor, (c, s, col, em) => this.drawBox(c, s, col, em));
     drawDynamicCorridorLighting(frame, timeSec, (c, s, col, em) => this.drawBox(c, s, col, em));
+    drawCorridorSafetyEnvelope(frame, (c, s, col, em) => this.drawBox(c, s, col, em));
+    drawTunnelSpeedRings(frame, timeSec, (c, s, col, em) => this.drawBox(c, s, col, em));
+    drawDistanceMilestones(frame, (c, s, col, em) => this.drawBox(c, s, col, em));
 
     // 2. Render elevated decks, ramps, and deck gaps
     for (const seg of frame.surfaces) {
