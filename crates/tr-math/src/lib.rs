@@ -7,6 +7,7 @@ pub mod clock;
 pub mod convex_hull2d;
 pub mod geometry;
 pub mod hypothesis_test;
+pub mod interpolation;
 pub mod interval;
 pub mod kalman_smoother;
 pub mod matrix_ops;
@@ -32,6 +33,7 @@ pub use hypothesis_test::{
     benjamini_hochberg_fdr, kolmogorov_smirnov_two_sample, mann_whitney_u_test,
     KolmogorovSmirnovReport, MannWhitneyReport,
 };
+pub use interpolation::PchipCurve;
 pub use interval::{Box3Interval, Interval};
 pub use kalman_smoother::{
     rts_smooth_trajectory_3d, SmoothedKinematicsSample, SmootherTrajectoryReport,
