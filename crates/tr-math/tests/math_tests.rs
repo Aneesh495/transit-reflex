@@ -8,8 +8,8 @@ use tr_math::{
     swept_capsule_vs_capsule, trimmed_mean, tukey_biweight_location, winsorize_samples,
     analyze_discrete_spectrum, Aabb3, AabbBvh, BinomialConfidence, Box3Interval, BvhItem, Capsule3,
     ConvexHull2D, CorridorSpline, Fixed32_32, FixedVec3, FrenetCorridorEnvelope, FrustumPlanes,
-    FrustumSensor, Interval, LongitudinalBucket, Mat4, MatrixF64, Quat, RampWedge3, Ray3,
-    SplitMix64, TickClock, Vec2, Vec3,
+    FrustumSensor, Interval, LongitudinalBucket, Mat4, MatrixF64, PchipCurve, Quat, RampWedge3,
+    Ray3, SplitMix64, TickClock, Vec2, Vec3,
 };
 
 #[test]
@@ -261,4 +261,8 @@ fn fixed_point_and_statistical_helpers_are_accurate() {
     assert!((hull.area() - 4.0).abs() < 1e-6 && hull.contains(Vec2::new(1.0, 1.0), 1e-6));
     assert!(hull.minkowski_inflate(0.5).area() > 4.0);
     assert!((hull.distance_to_point(Vec2::new(3.0, 1.0)) - 1.0).abs() < 1e-6);
+
+    let pchip = PchipCurve::fit(vec![0.0, 1.0, 2.0, 3.0], vec![0.0, 1.0, 4.0, 9.0]).unwrap();
+    let v_mid = pchip.eval(1.5);
+    assert!(v_mid > 1.0 && v_mid < 4.0);
 }
