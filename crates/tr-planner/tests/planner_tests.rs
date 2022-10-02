@@ -1,8 +1,8 @@
 use tr_gen::ChunkGenerator;
 use tr_obs::{render_pixel_frame, LatencyBuffer, StructuredObs};
 use tr_planner::{
-    action_matches_escape_lane, analyze_coin_opportunity_dag, build_lane_arrival_schedule,
-    compare_collect_vs_avoid, compute_action_pareto_front, compute_corridor_coin_heatmap,
+    action_matches_escape_lane, analyze_coin_opportunity_dag, benchmark_planner_decision_latency,
+    build_lane_arrival_schedule, compare_collect_vs_avoid, compute_action_pareto_front, compute_corridor_coin_heatmap,
     compute_corridor_horizon_certificate, evaluate_pareto_frontier, measure_oracle_regret,
     obstacle_arrival_interval_secs, BranchBoundConfig, BranchBoundPlanner, CbfSafetyShield, ContingencyMpcPlanner,
     CvarRiskPlanner, DpCorridorSolver, DpSolverConfig, GreedyReflexBaseline, MctsConfig,
@@ -216,4 +216,7 @@ fn route_comparator_and_regret_attribution_run_cleanly() {
 
     let hm = compute_corridor_coin_heatmap(&obs_sched, 12, false, &cfg);
     assert_eq!(hm.cells.len(), 36);
+
+    let lat_rep = benchmark_planner_decision_latency(&obs_sched, 5, &cfg);
+    assert_eq!(lat_rep.entries.len(), 5);
 }
