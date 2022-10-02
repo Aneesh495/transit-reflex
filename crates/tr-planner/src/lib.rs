@@ -15,6 +15,7 @@ pub mod multi_objective_pareto;
 pub mod oracle;
 pub mod pixel_agent;
 pub mod policy;
+pub mod policy_benchmark;
 pub mod risk_sensitive;
 pub mod timed_planner;
 pub mod trajectory_eval;
@@ -43,6 +44,9 @@ pub use trajectory_eval::{evaluate_pareto_frontier, ParetoFrontier, TrajectoryCa
 pub use oracle::{PrivilegedOracle, RouteComparisonReport};
 pub use pixel_agent::PixelFrameAgent;
 pub use policy::{ObservationAgent, OracleEvaluator, PlannerDecision, PolicyMode};
+pub use policy_benchmark::{
+    benchmark_planner_decision_latency, PlannerLatencyReport, PlannerLatencyStats,
+};
 pub use risk_sensitive::{ActionRiskProfile, CvarDecisionTrace, CvarRiskPlanner};
 pub use timed_planner::{
     CenterBaseline, GreedyReflexBaseline, PlannerConfig, SafeTimedPlanner,
