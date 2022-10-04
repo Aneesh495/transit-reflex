@@ -7,6 +7,7 @@ mod doc_fixtures;
 mod report_export;
 mod soak;
 mod suite_runner;
+mod telemetry_report;
 mod video_capture;
 
 use std::env;
@@ -45,6 +46,7 @@ fn main() {
         "suite" => cmd_suite(&args[2..]),
         "bench-matrix" => cmd_bench_matrix(&args[2..]),
         "audit-forensics" => cmd_audit_forensics(&args[2..]),
+        "diagnostics-bundle" => cmd_diagnostics_bundle(&args[2..]),
         "export-tables" => cmd_export_tables(&args[2..]),
         "capture" => cmd_capture(&args[2..]),
         "--help" | "-h" | "help" => {
@@ -62,7 +64,7 @@ fn main() {
 
 fn print_usage() {
     println!(
-        "Transit Reflex CLI\n\nCommands:\n  doctor\n  demo [--seed N] [--chunks K] [--out DIR]\n  arena [--host IP] [--port PORT]\n  live [--host IP] [--port PORT] [--seed N] [--policy MODE]\n  bench [--chunks N] [--seed-base N] [--out DIR]\n  soak [--ticks N] [--realtime-secs S] [--seed-base N] [--out DIR]\n  check-safe [--samples N] [--out DIR]\n  replay --bundle FILE\n  train [--out DIR]\n  acceptance [--out DIR] [--chunks N] [--ticks N] [--realtime-secs S]\n  verify --bundle DIR [--run-negative-controls]\n  suite [--seed-base N] [--seeds K] [--chunks C] [--out DIR]\n  bench-matrix [--seed-base N] [--seeds K] [--chunks C] [--out DIR]\n  audit-forensics --bundle DIR [--out DIR]\n  export-tables [--out DIR]\n  capture [--seed N] [--policy MODE] [--ticks K] [--out DIR] [--mp4 FILE]"
+        "Transit Reflex CLI\n\nCommands:\n  doctor\n  demo [--seed N] [--chunks K] [--out DIR]\n  arena [--host IP] [--port PORT]\n  live [--host IP] [--port PORT] [--seed N] [--policy MODE]\n  bench [--chunks N] [--seed-base N] [--out DIR]\n  soak [--ticks N] [--realtime-secs S] [--seed-base N] [--out DIR]\n  check-safe [--samples N] [--out DIR]\n  replay --bundle FILE\n  train [--out DIR]\n  acceptance [--out DIR] [--chunks N] [--ticks N] [--realtime-secs S]\n  verify --bundle DIR [--run-negative-controls]\n  suite [--seed-base N] [--seeds K] [--chunks C] [--out DIR]\n  bench-matrix [--seed-base N] [--seeds K] [--chunks C] [--out DIR]\n  audit-forensics --bundle DIR [--out DIR]\n  diagnostics-bundle [--seed N] [--out DIR]\n  export-tables [--out DIR]\n  capture [--seed N] [--policy MODE] [--ticks K] [--out DIR] [--mp4 FILE]"
     );
 }
 
@@ -271,6 +273,19 @@ fn cmd_audit_forensics(args: &[String]) -> Result<(), String> {
     println!(
         "Deep forensics audit completed (attested={}, cross_mode_ok={}, merkle_ok={})",
         rep.attestation.overall_attested, rep.cross_mode_matrix.all_passed, rep.merkle_verified
+    );
+    Ok(())
+}
+
+fn cmd_diagnostics_bundle(args: &[String]) -> Result<(), String> {
+    let seed = get_arg(args, "--seed").and_then(|s| s.parse().ok()).unwrap_or(20261206);
+    let out_dir = PathBuf::from(get_arg(args, "--out").unwrap_or_else(|| "runs/diagnostics".into()));
+    let rep = telemetry_report::generate_workspace_diagnostics(seed, &out_dir)?;
+    println!(
+        "Diagnostics bundle generated (max_safe_speed={:.2}m/s, checks={}, false_safe={})",
+        rep.speed_envelope.theoretical_max_safe_speed_mps,
+        rep.invariant_ledger.total_checks_executed,
+        rep.invariant_ledger.total_false_safe_violations
     );
     Ok(())
 }
