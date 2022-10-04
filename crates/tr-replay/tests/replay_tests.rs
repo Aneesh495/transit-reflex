@@ -1,8 +1,8 @@
 use tr_math::Vec3;
 use tr_replay::{
     analyze_paired_replay_divergence, audit_replay_forensics, audit_soak_continuity,
-    build_merkle_replay_archive, crc32_ieee, decode_binary_replay, diff_replay_bundles,
-    encode_binary_replay, query_replay_window, rle_decode_actions, rle_encode_actions,
+    build_merkle_replay_archive, build_replay_timeline, crc32_ieee, decode_binary_replay,
+    diff_replay_bundles, encode_binary_replay, query_replay_window, rle_decode_actions, rle_encode_actions,
     verify_merkle_archive_integrity, DeltaSnapshotStream, ReplayBundle, ReplaySeekIndex,
     SessionLifecycleCounters, SoakSegmentRecord,
 };
@@ -127,4 +127,7 @@ fn rle_action_codec_round_trips_exact_ticks() {
     let qrep = query_replay_window(&bundle, 0, bundle.total_ticks);
     assert_eq!(qrep.window_ticks as u64, bundle.total_ticks);
     assert!(qrep.to_markdown().contains("Window"));
+
+    let tl = build_replay_timeline(&bundle);
+    assert!(tl.to_csv().starts_with("tick,sim_secs,category,detail"));
 }

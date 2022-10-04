@@ -1,6 +1,7 @@
 pub mod binary_codec;
 pub mod delta_stream;
 pub mod diff_visualizer;
+pub mod event_timeline;
 pub mod forensic_audit;
 pub mod frame_index;
 pub mod replay_filters;
@@ -11,6 +12,7 @@ pub mod stream_compactor;
 pub use binary_codec::{decode_binary_replay, encode_binary_replay, BinaryReplayHeader};
 pub use delta_stream::{crc32_ieee, DeltaSnapshotStream, QuantizedDeltaFrame};
 pub use diff_visualizer::{analyze_paired_replay_divergence, ReplayDivergenceReport};
+pub use event_timeline::{build_replay_timeline, ReplayEventTimeline, TimelineEventRecord};
 pub use forensic_audit::{
     audit_replay_forensics, AttributionClass, ClearanceQuantiles, ForensicIncidentWindow,
     ReplayForensicSummary,
