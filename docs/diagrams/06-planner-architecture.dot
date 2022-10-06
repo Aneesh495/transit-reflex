@@ -1,0 +1,25 @@
+digraph PlannerSelectionArchitecture {
+  rankdir=LR;
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, fillcolor="#f4f7fb", color="#335c81"];
+  edge [color="#4f6d8a", fontname="Helvetica", fontsize=9];
+
+  "Obs" [label="StructuredObs / PixelFrame"];
+  "Horiz" [label="HorizonBounds + CBF Shield\nPrune Unsafe Branches"];
+  "Beam" [fillcolor="#eef8f0", label="SafeTimedPlanner\nReceding Beam Search"];
+  "BnB" [fillcolor="#eef8f0", label="BranchBoundPlanner\nContingency Solver"];
+  "DP" [fillcolor="#eef8f0", label="DpCorridorSolver\n& MCTS"];
+  "Learned" [fillcolor="#f0eefb", label="LearnedScorerNet\n+ Ridge LinearQ"];
+  "Score" [label="Objective Weights\nCollect vs AvoidCoins"];
+  "Act" [fillcolor="#e8f5e9", label="Safe Action -> LatencyBuffer"];
+
+  "Obs" -> "Horiz";
+  "Horiz" -> "Beam";
+  "Horiz" -> "BnB";
+  "Horiz" -> "DP";
+  "Obs" -> "Learned";
+  "Beam" -> "Score";
+  "BnB" -> "Score";
+  "DP" -> "Score";
+  "Learned" -> "Score";
+  "Score" -> "Act";
+}

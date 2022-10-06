@@ -1,0 +1,20 @@
+digraph SafetyInvariantPipeline {
+  rankdir=TB;
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, fillcolor="#f4f7fb", color="#335c81"];
+  edge [color="#4f6d8a", fontname="Helvetica", fontsize=9];
+
+  "State" [label="PlayerState + Latency Queue"];
+  "Scope" [shape=diamond, label="check_domain_scope\nSpeed, Latency, X in Bounds?"];
+  "OutScope" [fillcolor="#fdecea", label="OutOfScopeReason\nExplicit Reject"];
+  "Abstract" [label="AbstractState Interval\n& Zonotope3 Linear Hull"];
+  "Poly" [label="PolytopeReach & CBF\nh(x_{t+1}) >= (1-a)h(x_t)"];
+  "EscTree" [label="Escape Reachability BFS\nDepth <= 4 Macro Steps"];
+  "Cert" [fillcolor="#e8f5e9", label="Verified Safe Subset\n0 False-Safe Violations"];
+
+  "State" -> "Scope";
+  "Scope" -> "OutScope" [label="violated"];
+  "Scope" -> "Abstract" [label="ok"];
+  "Abstract" -> "Poly";
+  "Poly" -> "EscTree";
+  "EscTree" -> "Cert";
+}

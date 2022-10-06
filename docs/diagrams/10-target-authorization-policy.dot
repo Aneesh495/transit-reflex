@@ -1,0 +1,18 @@
+digraph TargetAuthorizationGuard {
+  rankdir=LR;
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, fillcolor="#f4f7fb", color="#335c81"];
+  edge [color="#4f6d8a", fontname="Helvetica", fontsize=9];
+
+  "Req" [label="TargetAuthorization Request"];
+  "CheckPub" [shape=diamond, label="Public Web / Portal\nor Livestream?"];
+  "CheckPerm" [shape=diamond, label="Publisher Permission\n+ Local Private Iface?"];
+  "Block" [fillcolor="#fdecea", label="REJECT\nPublicPlayAutomationForbidden\n(SYBO ToS Compliant)"];
+  "Missing" [fillcolor="#fff4e5", label="REJECT\nMissingPermissionReference"];
+  "Allow" [fillcolor="#e8f5e9", label="Connect LocalAdapter\nTADP Sequence Guard"];
+
+  "Req" -> "CheckPub";
+  "CheckPub" -> "Block" [label="yes"];
+  "CheckPub" -> "CheckPerm" [label="no"];
+  "CheckPerm" -> "Missing" [label="no"];
+  "CheckPerm" -> "Allow" [label="yes"];
+}

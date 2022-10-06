@@ -1,0 +1,21 @@
+# Transit Reflex System Architecture
+
+Transit Reflex (`Kestrel-04`) is a modular multi-crate Rust workspace paired with a procedural WebGL2 + WebAudio browser visualization studio.
+
+## Crate Architecture
+
+- **`crates/tr-math`**: Fixed-step rational clock (`DT = 1/60`), 3D vector/matrix transforms, quaternions, swept capsule vs. moving AABB continuous collision detection, interval arithmetic (`Interval`, `Box3Interval`), BVH broadphase, occlusion raycasting (`FrustumSensor`), B-spline Frenet frames, ridge linear algebra, and exact statistics (Mann-Whitney U, Kolmogorov-Smirnov, Benjamini-Hochberg FDR).
+- **`crates/tr-world`**: Corridor kinematics (`Action`, `Posture`), entity archetypes (`LowHurdle`, `HighGantry`, `FullPillar`, `ForkDivider`, `ExpressTram`, `FreightCar`, `SweepDrone`), `Ramp` / `ElevatedDeck` / `DeckGap` surfaces, `OneWayFork` seam rules, opposing vehicle timetable verification, 480 Hz 8x sub-step parity checks, 180-tick `CollisionReviewBuffer`, and atomic SHA-256 `WorldCheckpoint`.
+- **`crates/tr-obs`**: Strict finite-horizon observation boundary (`StructuredObs`, `68.0 m` range, occluded obstacle withholding), FIFO `LatencyBuffer`, `84x64` theme-invariant pixel renderer, Sobel edge energy, lane optical flow, alpha-beta Kalman tracking, Hough rail localization, HOG descriptors, and horizon depth-fusion.
+- **`crates/tr-safety`**: Outer-approximating discrete interval abstraction (`AbstractState`), linear `Zonotope3`, 2D convex safe longitudinal polytopes, Control Barrier Function (`CbfSafetyCertificate`) trace checks, bounded-depth escape tree BFS, domain-scope checker, manifold boundary fuzzer, and multi-seed invariant ledger.
+- **`crates/tr-gen`**: Constrained corridor generator (`ChunkGenerator`) with witness-carrying `ViabilityProver`, dual-feasibility coin provers, 8 composite adversarial stress scenarios, grammar motif corpus, multi-dimensional parameter sweep matrix, distribution Chi-sq/entropy audit, and parallel Rayon seed census.
+- **`crates/tr-planner`**: Receding-horizon safe timed beam planner (`SafeTimedPlanner`), exact Branch-and-Bound solver (`BranchBoundPlanner`), 3-lane DP solver (`DpCorridorSolver`), UCT MCTS planner (`MctsSafetyPlanner`), skin-independent `PixelFrameAgent`, `GreedyReflexBaseline`, `CenterBaseline`, non-scorable `PrivilegedOracle` regret comparator, and horizon reaction bounds.
+- **`crates/tr-learned`**: Observation-limited 2-hidden-layer MLP (`LearnedScorerNet`, `36 -> 48 -> 48 -> 5`) trained in pure Rust with AdamW, curriculum staging, DAgger refinement, bagged ensembles, teacher distillation + temperature scaling, hyperparameter grid sweep, feature ablations, and closed-form Ridge `LinearQBaseline`.
+- **`crates/tr-replay`**: Lossless action/state replay bundles (`ReplayBundle`), `TRR1` binary codec with CRC32 delta snapshots, RLE action compression, seek indices, segmented soak continuity auditor, and counterfactual crash/near-miss forensic attribution.
+- **`crates/tr-verify`**: Independent evidence verifier (`EvidenceVerifier`) performing tick-0 replay re-simulation, independent physics checks, 1x/4x differential stability audits, 12 formal compliance rules, 6 mutated negative controls with recomputed manifest hashes, and consolidated SHA-256 `SignedAttestationBundle`.
+- **`crates/tr-adapter`**: Compliance-gated external adapter (`TransitReflexAdapter/1.0`) enforcing SYBO ToS protections (`TargetAuthorization::validate`), `TADP` replay-protected wire framing, and calibrated pixel capture bridge.
+- **`crates/tr-server`**: Zero-framework HTTP/1.1 + RFC6455 WebSocket live telemetry server exposing `/ws`, `/api/state`, `/api/command`, `/api/review`, `/api/compare`, `/api/pixel-frame`, `/api/checkpoint/*`, `/api/replay/export`, `/api/session/trace*`, `/api/safety-audit`, `/api/adapter-status`, `/api/composite-suite`, `/api/ablation`, `/api/health/detail`, and `/metrics`.
+- **`crates/tr-cli`**: Unified `transit-reflex` CLI supporting `doctor`, `demo`, `arena`, `live`, `bench`, `bench-matrix`, `soak`, `check-safe`, `replay`, `train`, `acceptance`, `verify`, `suite`, `export-tables`, and `capture`.
+- **`web/`**: Static TypeScript ES module WebGL2 + WebAudio studio bundled into `web/dist/`.
+
+See [01-workspace-crates.svg](diagrams/01-workspace-crates.svg) for the visual dependency graph.

@@ -1,0 +1,20 @@
+digraph AtomicCheckpointRecovery {
+  rankdir=LR;
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, fillcolor="#f4f7fb", color="#335c81"];
+  edge [color="#4f6d8a", fontname="Helvetica", fontsize=9];
+
+  "TickN" [label="Running WorldState\nat Tick N"];
+  "Capture" [label="WorldCheckpoint::capture\nCompute Payload SHA-256"];
+  "WriteTmp" [label="Write .tmp JSON File\n+ fsync"];
+  "Rename" [fillcolor="#eef8f0", label="Atomic Rename to\ncheckpoint.json"];
+  "Verify" [shape=diamond, label="verify_integrity()\nHash Match?"];
+  "Resume" [fillcolor="#e8f5e9", label="Exact Bit-Identical Resume\nat Tick N+1"];
+  "Reject" [fillcolor="#fdecea", label="Reject Corrupted State"];
+
+  "TickN" -> "Capture";
+  "Capture" -> "WriteTmp";
+  "WriteTmp" -> "Rename";
+  "Rename" -> "Verify";
+  "Verify" -> "Resume" [label="valid"];
+  "Verify" -> "Reject" [label="mismatch"];
+}

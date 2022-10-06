@@ -1,0 +1,21 @@
+digraph DualFeasibleChunkGenerator {
+  rankdir=TB;
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, fillcolor="#f4f7fb", color="#335c81"];
+  edge [color="#4f6d8a", fontname="Helvetica", fontsize=9];
+
+  "Seed" [label="Seed + ChunkIndex + Stratum"];
+  "Pattern" [label="Pattern Builder\n(Ramps, Forks, Trams, Hurdles)"];
+  "Overlap" [label="OverlapGraph & Handoff Edge Check"];
+  "CollectW" [label="ViabilityProver:Collect Witness\nUnder Full Latency"];
+  "AvoidW" [shape=diamond, label="DualFeasible?\nZero-Coin Witness Exists?"];
+  "Mutate" [fillcolor="#fff4e5", label="Prune/Shift Coins\nor Reject Impossible Seed"];
+  "Emit" [fillcolor="#e8f5e9", label="Emit Certified TrackChunk\n+ ChunkWitness"];
+
+  "Seed" -> "Pattern";
+  "Pattern" -> "Overlap";
+  "Overlap" -> "CollectW";
+  "CollectW" -> "AvoidW";
+  "AvoidW" -> "Emit" [label="yes (or Standard ok)"];
+  "AvoidW" -> "Mutate" [label="no under DualFeasible"];
+  "Mutate" -> "CollectW";
+}
