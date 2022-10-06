@@ -1,0 +1,49 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-publish:
+    name: Build Release (${{ matrix.target }})
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            ext: ""
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            ext: ""
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: web/package-lock.json
+      - run: cd web && npm ci && npm run build
+      - run: cargo build --release --locked --target ${{ matrix.target }} -p tr-cli
+      - name: Package release archive and SHA-256 digest
+        run: |
+          mkdir -p dist
+          cp target/${{ matrix.target }}/release/transit-reflex${{ matrix.ext }} dist/
+          cp -r web/dist dist/web-dist
+          cp README.md docs/TARGETS.md dist/
+          tar -czf transit-reflex-${{ github.ref_name }}-${{ matrix.target }}.tar.gz -C dist .
+          sha256sum transit-reflex-${{ github.ref_name }}-${{ matrix.target }}.tar.gz > transit-reflex-${{ github.ref_name }}-${{ matrix.target }}.tar.gz.sha256 || shasum -a 256 transit-reflex-${{ github.ref_name }}-${{ matrix.target }}.tar.gz > transit-reflex-${{ github.ref_name }}-${{ matrix.target }}.tar.gz.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.target }}
+          path: |
+            transit-reflex-${{ github.ref_name }}-${{ matrix.target }}.tar.gz
+            transit-reflex-${{ github.ref_name }}-${{ matrix.target }}.tar.gz.sha256

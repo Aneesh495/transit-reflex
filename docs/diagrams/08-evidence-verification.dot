@@ -1,0 +1,19 @@
+digraph EvidenceVerificationArchitecture {
+  rankdir=LR;
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, fillcolor="#f4f7fb", color="#335c81"];
+  edge [color="#4f6d8a", fontname="Helvetica", fontsize=9];
+
+  "Bundle" [label="Evidence Bundle Dir\nsummary, collect, avoid, manifest"];
+  "Manifest" [label="SHA-256 Digest\n& Git Identity Check"];
+  "Replay" [fillcolor="#eef8f0", label="Independent Tick-0 Replay\nTRR1 + CRC32 + State Hash"];
+  "Rules" [label="12 Compliance Audit Rules\nTime Ratio + Avoid Legality"];
+  "Neg" [fillcolor="#fdecea", label="6 Mutated Negative Controls\nWith Recomputed Hashes"];
+  "Attest" [fillcolor="#e8f5e9", label="SignedAttestationBundle\nsha256"];
+
+  "Bundle" -> "Manifest";
+  "Manifest" -> "Replay";
+  "Replay" -> "Rules";
+  "Bundle" -> "Neg";
+  "Rules" -> "Attest";
+  "Neg" -> "Attest";
+}

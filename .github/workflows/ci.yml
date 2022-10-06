@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  rust-workspace:
+    name: Rust Workspace Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.88.0
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --locked --release --workspace
+
+  web-studio:
+    name: WebGL2 Frontend Build & Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: web/package-lock.json
+      - run: cd web && npm ci && npm run build && node --experimental-vm-modules --test src/*.test.mjs
+
+  diagrams-check:
+    name: Graphviz Diagrams & Em-Dash Hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Graphviz
+        run: sudo apt-get update && sudo apt-get install -y graphviz
+      - name: Render Graphviz diagrams cleanly
+        run: make docs
+      - name: Check zero em dashes in docs and sources
+        run: |
+          python3 -c '
+          import pathlib, sys
+          bad = []
+          for p in pathlib.Path(".").rglob("*"):
+            if p.is_file() and p.suffix in {".rs",".ts",".md",".dot",".yml"} and "node_modules" not in p.parts and "target" not in p.parts:
+              txt = p.read_text(encoding="utf-8", errors="ignore")
+              if "\u2014" in txt:
+                bad.append(str(p))
+          if bad:
+            print("Em dashes found in:", bad)
+            sys.exit(1)
+          print("Zero em dashes across all sources and docs.")
+          '

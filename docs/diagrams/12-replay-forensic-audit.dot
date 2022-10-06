@@ -1,0 +1,18 @@
+digraph ForensicAttributionWorkflow {
+  rankdir=TB;
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, fillcolor="#f4f7fb", color="#335c81"];
+  edge [color="#4f6d8a", fontname="Helvetica", fontsize=9];
+
+  "Replay" [label="ReplayBundle Action Stream"];
+  "Detect" [label="Detect Crash or Tight Near-Miss\n(< 0.35m clearance)"];
+  "Rewind" [label="Rewind [t - lookback .. t]\nSnapshot World + Generator"];
+  "Search" [label="Test Counterfactual Actions\nover [Action::ALL]"];
+  "Taxon" [fillcolor="#fff4e5", label="Assign AttributionClass:\nOcclusion / CoinTrap / Policy / Latency"];
+  "Report" [fillcolor="#e8f5e9", label="Clearance Quantiles (p05/p50/p95)\n+ Forensic Markdown Report"];
+
+  "Replay" -> "Detect";
+  "Detect" -> "Rewind";
+  "Rewind" -> "Search";
+  "Search" -> "Taxon";
+  "Taxon" -> "Report";
+}

@@ -1,0 +1,17 @@
+digraph WebglLiveStudio {
+  rankdir=TB;
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, fillcolor="#f4f7fb", color="#335c81"];
+  edge [color="#4f6d8a", fontname="Helvetica", fontsize=9];
+
+  "Server" [label="tr-server\n60Hz LiveSession + RFC6455 WS"];
+  "Client" [label="TransitClient\nWS Frames + REST Commands"];
+  "Render" [fillcolor="#eef8f0", label="TransitRenderer (WebGL2)\nSkyDome, City, Corridor Props,\nOverlays3D, Particles, CameraRig"];
+  "Hud" [label="HUD + Tactical Radar\nSparkline Charts + Foley Audio"];
+  "Inspect" [label="Inspector Studio\nCompare, 84x64 Vision,\n180-Tick Scrubber, Checkpoint"];
+
+  "Server" -> "Client" [label="BroadcastFrame"];
+  "Client" -> "Render";
+  "Client" -> "Hud";
+  "Client" -> "Inspect";
+  "Inspect" -> "Server" [style=dashed, label="REST POST /restore /command"];
+}

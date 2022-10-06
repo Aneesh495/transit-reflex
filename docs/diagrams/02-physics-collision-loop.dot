@@ -1,0 +1,27 @@
+digraph FixedStepPhysicsLoop {
+  rankdir=LR;
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, fillcolor="#f6f9fc", color="#2d5b88"];
+  edge [color="#3b6e9c", fontname="Helvetica", fontsize=9];
+
+  "ActionInput" [label="Discrete Action\n(Human / Agent)"];
+  "Latency" [label="LatencyBuffer\nFIFO (2 ticks)"];
+  "Kinematics" [label="Lane Switch, Jump,\nRoll, Coyote Gravity"];
+  "ForkCheck" [label="OneWayFork\nSeam Crossing Guard"];
+  "Surface" [label="Ramp / ElevatedDeck /\nDeckGap Elevation"];
+  "Swept" [fillcolor="#fff4e5", label="swept_capsule_vs_aabb\ntoi in [0, 1]"];
+  "CrashBranch" [shape=diamond, fillcolor="#fdecea", label="Impact or\nFall > 0?"];
+  "NearMiss" [label="Clearance <= 0.45m\nNearMiss + Coin Check"];
+  "CrashEvent" [fillcolor="#fdecea", label="CrashInfo + Stop\n+ 180-tick Buffer"];
+  "HashOut" [fillcolor="#e8f5e9", label="Advance TickClock\nEmit SHA-256 StateHash"];
+
+  "ActionInput" -> "Latency";
+  "Latency" -> "Kinematics" [label="pop action"];
+  "Kinematics" -> "ForkCheck";
+  "ForkCheck" -> "Surface";
+  "Surface" -> "Swept";
+  "Swept" -> "CrashBranch";
+  "CrashBranch" -> "CrashEvent" [label="yes"];
+  "CrashBranch" -> "NearMiss" [label="no"];
+  "NearMiss" -> "HashOut";
+  "CrashEvent" -> "HashOut";
+}

@@ -1,0 +1,21 @@
+digraph ObservationContractFlow {
+  rankdir=LR;
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, fillcolor="#f4f7fb", color="#335c81"];
+  edge [color="#4f6d8a", fontname="Helvetica", fontsize=9];
+
+  "World" [label="WorldState\n(Full Truth)"];
+  "Frustum" [label="FrustumSensor\n68m Range + Raycast Occlusion"];
+  "StructObs" [fillcolor="#eef8f0", label="StructuredObs\nVisible Obstacles Only"];
+  "PixRender" [fillcolor="#eef8f0", label="render_pixel_frame\n84x64 RGB + Depth"];
+  "Decoder" [label="PixelVisionDecoder\nFlow + Hough + Kalman + HOG"];
+  "Scorable" [shape=diamond, fillcolor="#e8f5e9", label="ObservationAgent\nContract"];
+  "Oracle" [fillcolor="#fff4e5", style="dashed,filled", label="PrivilegedOracle\nOracleEvaluator Only"];
+
+  "World" -> "Frustum";
+  "World" -> "PixRender";
+  "Frustum" -> "StructObs";
+  "StructObs" -> "Scorable";
+  "PixRender" -> "Decoder";
+  "Decoder" -> "Scorable";
+  "World" -> "Oracle" [style=dashed, label="regret ref only"];
+}

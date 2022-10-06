@@ -1,0 +1,19 @@
+digraph LearnedTrainingPipeline {
+  rankdir=TB;
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, fillcolor="#f4f7fb", color="#335c81"];
+  edge [color="#4f6d8a", fontname="Helvetica", fontsize=9];
+
+  "Seeds" [label="Disjoint Seeds:\nTrain / Val / Held-Out"];
+  "Extract" [label="StructuredObs Feature Extractor\n36-Dim Occlusion-Clean Vector"];
+  "MLP" [fillcolor="#eef8f0", label="LearnedScorerNet (36->48->48->5)\nAdamW + Curriculum + DAgger"];
+  "Sweep" [label="Hyperparam Grid Sweep\n+ Distillation & Temp Scaling"];
+  "Ridge" [fillcolor="#f0eefb", label="LinearQBaseline\nCholesky/QR Closed-Form"];
+  "Eval" [fillcolor="#e8f5e9", label="Held-Out ECE, Brier, Accuracy\n& Closed-Loop Survival"];
+
+  "Seeds" -> "Extract";
+  "Extract" -> "MLP";
+  "Extract" -> "Ridge";
+  "MLP" -> "Sweep";
+  "Sweep" -> "Eval";
+  "Ridge" -> "Eval";
+}
