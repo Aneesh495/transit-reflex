@@ -241,77 +241,81 @@ pub fn swept_capsule_vs_aabb(
     let slice = &mut taus[..n];
     slice.sort_by(|a, b| a.total_cmp(b));
 
-    let eval_at = |t: f64| -> (Capsule3, Aabb3, f64) {
+    let clr_at = |t: f64| -> f64 {
         let base = c0.base.lerp(c1.base, t);
         let radius = c0.radius + (c1.radius - c0.radius) * t;
         let height = c0.height + (c1.height - c0.height) * t;
         let cap = Capsule3::new(base, radius, height);
         let box_t = Aabb3::new(b0.min.lerp(b1.min, t), b0.max.lerp(b1.max, t));
-        let clr = cap.clearance_to_aabb(box_t);
-        (cap, box_t, clr)
+        cap.clearance_to_aabb(box_t)
     };
 
     // Within each breakpoint sub-interval, squared distance from the spine segment to the
     // AABB is a smooth convex quadratic in `t`. Evaluate endpoints + exact quadratic vertex
     // (approximated cleanly by golden-section / secant refinement on convex sub-interval).
     let mut best_t = 0.0;
-    let mut best_clr = eval_at(0.0).2;
+    let mut fa = clr_at(0.0);
+    let mut best_clr = fa;
     let mut first_hit_t: Option<f64> = if best_clr <= 0.0 { Some(0.0) } else { None };
 
     for idx in 0..(slice.len() - 1) {
         let a = slice[idx];
         let b = slice[idx + 1];
-        if b - a <= 1e-12 {
+        let width = b - a;
+        if width <= 1e-12 {
             continue;
         }
+        let fb = clr_at(b);
         // Golden-section minimization of clearance on convex sub-interval [a, b].
         let phi = 0.618_033_988_749_894_9_f64;
+        let iters = if width < 0.15 { 10 } else { 14 };
         let mut lo = a;
         let mut hi = b;
         let mut x1 = hi - phi * (hi - lo);
         let mut x2 = lo + phi * (hi - lo);
-        let mut f1 = eval_at(x1).2;
-        let mut f2 = eval_at(x2).2;
-        for _ in 0..24 {
+        let mut f1 = clr_at(x1);
+        let mut f2 = clr_at(x2);
+        for _ in 0..iters {
             if f1 < f2 {
                 hi = x2;
                 x2 = x1;
                 f2 = f1;
                 x1 = hi - phi * (hi - lo);
-                f1 = eval_at(x1).2;
+                f1 = clr_at(x1);
             } else {
                 lo = x1;
                 x1 = x2;
                 f1 = f2;
                 x2 = lo + phi * (hi - lo);
-                f2 = eval_at(x2).2;
+                f2 = clr_at(x2);
             }
         }
         let mid = 0.5 * (lo + hi);
-        for &cand_t in &[a, mid, b] {
-            let (_, _, c) = eval_at(cand_t);
-            if c < best_clr {
-                best_clr = c;
-                best_t = cand_t;
-            }
+        let fmid = clr_at(mid);
+        if fa < best_clr {
+            best_clr = fa;
+            best_t = a;
+        }
+        if fmid < best_clr {
+            best_clr = fmid;
+            best_t = mid;
+        }
+        if fb < best_clr {
+            best_clr = fb;
+            best_t = b;
         }
 
         // If clearance crosses zero within [a, b], bisect on [a, mid_or_b] for earliest TOI.
-        let fa = eval_at(a).2;
-        let (min_sub_t, min_sub_c) = if eval_at(mid).2 < eval_at(b).2 {
-            (mid, eval_at(mid).2)
-        } else {
-            (b, eval_at(b).2)
-        };
+        let (min_sub_t, min_sub_c) = if fmid < fb { (mid, fmid) } else { (b, fb) };
         if first_hit_t.is_none() {
             if fa <= 0.0 {
                 first_hit_t = Some(a);
             } else if min_sub_c <= 0.0 {
                 let mut l = a;
                 let mut r = min_sub_t;
-                for _ in 0..28 {
+                for _ in 0..20 {
                     let m = 0.5 * (l + r);
-                    if eval_at(m).2 <= 0.0 {
+                    if clr_at(m) <= 0.0 {
                         r = m;
                     } else {
                         l = m;
@@ -320,10 +324,16 @@ pub fn swept_capsule_vs_aabb(
                 first_hit_t = Some(r);
             }
         }
+        fa = fb;
     }
 
     let hit_t = first_hit_t.unwrap_or(best_t);
-    let (cap_h, box_h, _) = eval_at(hit_t);
+    let cap_h = Capsule3::new(
+        c0.base.lerp(c1.base, hit_t),
+        c0.radius + (c1.radius - c0.radius) * hit_t,
+        c0.height + (c1.height - c0.height) * hit_t,
+    );
+    let box_h = Aabb3::new(b0.min.lerp(b1.min, hit_t), b0.max.lerp(b1.max, hit_t));
     let normal = estimate_contact_normal(cap_h, box_h, rel);
 
     SweptHit {
