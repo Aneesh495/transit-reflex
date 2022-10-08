@@ -84,7 +84,7 @@ pub fn run_bench(total_chunks: usize, seed_base: u64, out_dir: &Path) -> Result<
         for &mode in &modes {
             // Pixel planner is measured separately on Calm/Standard subset (or full chunks if fast).
             let eval_slice = if mode == PolicyMode::PixelPlanner {
-                &chunks[..chunks.len().min(400)]
+                &chunks[..chunks.len().min(120)]
             } else {
                 &chunks[..]
             };

@@ -5,8 +5,8 @@ use std::time::{Duration, Instant};
 
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
-use tr_gen::ChunkGenerator;
-use tr_math::DT_DEN;
+use tr_gen::{ChunkGenerator, TrackChunk};
+use tr_math::{derive_seed, DT_DEN, Vec3};
 use tr_obs::{LatencyBuffer, StructuredObs};
 use tr_planner::{ObservationAgent, PlannerConfig, PolicyMode, SafeTimedPlanner};
 use tr_replay::{SessionLifecycleCounters, StorageRotator};
@@ -69,6 +69,17 @@ pub fn run_soak(
     let cfg = WorldConfig::default();
 
     // 1. High-throughput headless multi-seed soak (>= 10,000,000 ticks supported cleanly).
+    // Pre-certify a deterministic pool of Standard chunks once in parallel to avoid redundant
+    // re-certification overhead inside the 10M-tick control-loop soak.
+    let cert_pool: Vec<TrackChunk> = (0..160usize)
+        .into_par_iter()
+        .map(|i| {
+            let s = derive_seed(seed_base, 0x504F_4F4C, i as u64);
+            let gen = ChunkGenerator::new(s, DifficultyStratum::Standard, cfg.clone());
+            gen.next_certified_chunk(i as u64, 0.0)
+        })
+        .collect();
+
     let num_workers = 80usize;
     let ticks_per_worker = (headless_ticks / num_workers as u64).max(1);
     let t0 = Instant::now();
@@ -77,13 +88,14 @@ pub fn run_soak(
         .into_par_iter()
         .map(|wid| {
             let mut cur_seed = seed_base + (wid as u64) * 10_000;
-            let mut gen = ChunkGenerator::new(cur_seed, DifficultyStratum::Standard, cfg.clone());
             let mut world = WorldState::new(
                 cur_seed,
                 DifficultyStratum::Standard,
                 ThemeVariant::MagRailSector9,
                 cfg.clone(),
             );
+            let mut chunk_seq = (wid as u64) * 13;
+            let mut next_id = (wid as u64 + 1) * 100_000_000;
             let mut lat = LatencyBuffer::new(cfg.control_latency_ticks);
             let mut planner = SafeTimedPlanner::new(PlannerConfig::survive_collect());
 
@@ -94,7 +106,11 @@ pub fn run_soak(
             let mut near_misses = 0u64;
 
             while done < ticks_per_worker {
-                gen.ensure_horizon(&mut world);
+                while world.active_chunk_z_end < world.player.pos.z + 90.0 {
+                    let tmpl = &cert_pool[(chunk_seq as usize) % cert_pool.len()];
+                    append_shifted_chunk(&mut world, tmpl, &mut next_id);
+                    chunk_seq = chunk_seq.wrapping_add(1);
+                }
                 let obs = StructuredObs::extract(&world, lat.pending()).expect("valid obs");
                 let dec = planner.decide(&obs, &cfg);
                 let applied = lat.push_and_pop(dec.action);
@@ -105,8 +121,7 @@ pub fn run_soak(
                 if !out.alive {
                     deaths += 1;
                     resets += 1;
-                    cur_seed = tr_math::derive_seed(cur_seed, 0x534f_414b, resets);
-                    gen = ChunkGenerator::new(cur_seed, DifficultyStratum::Standard, cfg.clone());
+                    cur_seed = derive_seed(cur_seed, 0x534F_414B, resets);
                     world = WorldState::new(
                         cur_seed,
                         DifficultyStratum::Standard,
@@ -292,4 +307,40 @@ fn run_realtime_continuous(
         rotated_checkpoint_files: rot_cnt,
         rotated_bytes: rot_bytes,
     })
+}
+
+fn append_shifted_chunk(world: &mut WorldState, tmpl: &TrackChunk, next_id: &mut u64) {
+    let z0 = world.active_chunk_z_end - tmpl.z_start;
+    let dz = Vec3::new(0.0, 0.0, z0);
+    for ob in &tmpl.obstacles {
+        let mut shifted = ob.clone();
+        shifted.id = *next_id;
+        *next_id += 1;
+        shifted.bounds = shifted.bounds.translated(dz);
+        world.obstacles.push(shifted);
+    }
+    for surf in &tmpl.surfaces {
+        let mut shifted = surf.clone();
+        shifted.id = *next_id;
+        *next_id += 1;
+        shifted.z_start += z0;
+        shifted.z_end += z0;
+        world.surfaces.push(shifted);
+    }
+    for fork in &tmpl.forks {
+        let mut shifted = fork.clone();
+        shifted.id = *next_id;
+        *next_id += 1;
+        shifted.z_start += z0;
+        shifted.z_end += z0;
+        world.forks.push(shifted);
+    }
+    for coin in &tmpl.coins {
+        let mut shifted = coin.clone();
+        shifted.id = *next_id;
+        *next_id += 1;
+        shifted.pos = shifted.pos + dz;
+        world.coins.push(shifted);
+    }
+    world.active_chunk_z_end = tmpl.z_end + z0;
 }
