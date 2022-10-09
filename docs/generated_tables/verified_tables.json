@@ -1,0 +1,199 @@
+{
+  "composite": {
+    "certified_count": 8,
+    "dual_feasible_count": 8,
+    "master_seed": 2026,
+    "scenarios": [
+      {
+        "avoid_coins_feasible": true,
+        "collect_coins": 0,
+        "conflict_reason": null,
+        "min_survival_clearance_m": 1.2000000000000002,
+        "scenario": "DoubleTramWeave",
+        "seed": 12449055194105169468,
+        "survival_certified": true
+      },
+      {
+        "avoid_coins_feasible": true,
+        "collect_coins": 1,
+        "conflict_reason": null,
+        "min_survival_clearance_m": 1.2000000000000002,
+        "scenario": "SplitRampOverpass",
+        "seed": 2651050021670437035,
+        "survival_certified": true
+      },
+      {
+        "avoid_coins_feasible": true,
+        "collect_coins": 0,
+        "conflict_reason": null,
+        "min_survival_clearance_m": 0.17999999999999994,
+        "scenario": "ForkForcedJumpRoll",
+        "seed": 12449055194105169468,
+        "survival_certified": true
+      },
+      {
+        "avoid_coins_feasible": true,
+        "collect_coins": 1,
+        "conflict_reason": null,
+        "min_survival_clearance_m": 1.2408802594790092,
+        "scenario": "VerticalDronePincer",
+        "seed": 7557252094402342693,
+        "survival_certified": true
+      },
+      {
+        "avoid_coins_feasible": true,
+        "collect_coins": 0,
+        "conflict_reason": null,
+        "min_survival_clearance_m": 1.2000000000000002,
+        "scenario": "BlindRampExit",
+        "seed": 12449055194105169468,
+        "survival_certified": true
+      },
+      {
+        "avoid_coins_feasible": true,
+        "collect_coins": 1,
+        "conflict_reason": null,
+        "min_survival_clearance_m": 1.2000000000000002,
+        "scenario": "CoinBaitGauntlet",
+        "seed": 2651050021670437035,
+        "survival_certified": true
+      },
+      {
+        "avoid_coins_feasible": true,
+        "collect_coins": 0,
+        "conflict_reason": null,
+        "min_survival_clearance_m": 0.9457765301529583,
+        "scenario": "OpposingSpeedStagger",
+        "seed": 12449055194105169468,
+        "survival_certified": true
+      },
+      {
+        "avoid_coins_feasible": true,
+        "collect_coins": 0,
+        "conflict_reason": null,
+        "min_survival_clearance_m": 2.9205025311106008,
+        "scenario": "DualElevatedBridge",
+        "seed": 6859691608818276960,
+        "survival_certified": true
+      }
+    ]
+  },
+  "patterns": [
+    [
+      "OpenSlalom",
+      true,
+      true
+    ],
+    [
+      "SimultaneousHeadroomFloor",
+      true,
+      false
+    ],
+    [
+      "NarrowJumpWindow",
+      true,
+      false
+    ],
+    [
+      "LateralBlockageFork",
+      true,
+      true
+    ],
+    [
+      "DifferentialSpeedPinch",
+      true,
+      true
+    ],
+    [
+      "RampEndingHazard",
+      true,
+      true
+    ],
+    [
+      "OccludedBehindTram",
+      true,
+      true
+    ],
+    [
+      "DualCoinConflictWall",
+      true,
+      false
+    ],
+    [
+      "ImpossibleFullWall",
+      false,
+      false
+    ]
+  ],
+  "safety_edge_audit": {
+    "categories": [
+      {
+        "abstract_safe_count": 300,
+        "conservative_overapprox_blocks": 30,
+        "edge": "LaneSwitchEdge",
+        "false_safe_violations": 0,
+        "samples_tested": 400
+      },
+      {
+        "abstract_safe_count": 331,
+        "conservative_overapprox_blocks": 7,
+        "edge": "JumpLaunchAndApexEdge",
+        "false_safe_violations": 0,
+        "samples_tested": 400
+      },
+      {
+        "abstract_safe_count": 325,
+        "conservative_overapprox_blocks": 5,
+        "edge": "RollEntryAndExitEdge",
+        "false_safe_violations": 0,
+        "samples_tested": 400
+      },
+      {
+        "abstract_safe_count": 331,
+        "conservative_overapprox_blocks": 14,
+        "edge": "RampSlopeAndDeckEdge",
+        "false_safe_violations": 0,
+        "samples_tested": 400
+      },
+      {
+        "abstract_safe_count": 347,
+        "conservative_overapprox_blocks": 4,
+        "edge": "HighSpeedSweptTramEdge",
+        "false_safe_violations": 0,
+        "samples_tested": 400
+      }
+    ],
+    "closed_invariant_verified": true,
+    "out_of_scope_rejected": 3,
+    "seed": 20261206,
+    "total_false_safe_violations": 0,
+    "total_samples": 2000
+  },
+  "source_sha": "a737d00f57245b85f0b5db525b61bef00349b8e8",
+  "targets": [
+    {
+      "display_name": "Transit Reflex Original Corridor",
+      "exact_version_or_commit": "workspace-head",
+      "id": "transit-reflex-original",
+      "note": "Fixed-step 60Hz deterministic simulation, offline headless verification, WebGL2 arena.",
+      "status": "Verified",
+      "terms_reference": "Original MIT/Apache workspace source"
+    },
+    {
+      "display_name": "Subway Surfers Official Build",
+      "exact_version_or_commit": "unverified-public-release",
+      "id": "subway-surfers-official-live",
+      "note": "Official live/web/APK builds disallow bots/automation under SYBO Terms of Service; requires publisher-permitted private test interface.",
+      "status": "PermissionBlocked",
+      "terms_reference": "https://sybogames.com/terms-of-service/"
+    },
+    {
+      "display_name": "Local Private Adapter Target (TransitReflexAdapter/1.0)",
+      "exact_version_or_commit": "local-testbed-0.1",
+      "id": "transit-reflex-local-adapter",
+      "note": "Contract tested against mock localhost endpoint; live external private binary attach awaiting pinned target.",
+      "status": "Unverified",
+      "terms_reference": "Localhost / private documented publisher interface only"
+    }
+  ]
+}
