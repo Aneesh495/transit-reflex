@@ -16,9 +16,9 @@ impl Default for PrivilegedOracle {
         Self {
             inner: SafeTimedPlanner::new(PlannerConfig {
                 avoid_coins: false,
-                horizon_ticks: 64,
-                macro_step_ticks: 3,
-                beam_width: 20,
+                horizon_ticks: 56,
+                macro_step_ticks: 4,
+                beam_width: 14,
                 safety_clearance_floor: 0.11,
             }),
         }
