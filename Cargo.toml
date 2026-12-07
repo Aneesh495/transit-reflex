@@ -8,6 +8,9 @@ members = [
     "crates/tr-obs",
     "crates/tr-planner",
     "crates/tr-learned",
+    "crates/tr-replay",
+    "crates/tr-verify",
+    "crates/tr-adapter",
 ]
 
 [workspace.package]

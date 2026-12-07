@@ -1,8 +1,8 @@
 use tr_gen::ChunkGenerator;
-use tr_obs::{LatencyBuffer, StructuredObs};
+use tr_obs::{render_pixel_frame, LatencyBuffer, StructuredObs};
 use tr_planner::{
-    ObservationAgent, OracleEvaluator, PlannerConfig, PolicyMode, PrivilegedOracle,
-    SafeTimedPlanner,
+    ObservationAgent, OracleEvaluator, PixelFrameAgent, PlannerConfig, PolicyMode,
+    PrivilegedOracle, SafeTimedPlanner,
 };
 use tr_world::{step_world, DifficultyStratum, ThemeVariant, WorldConfig, WorldState};
 
@@ -90,4 +90,48 @@ fn privileged_oracle_is_disqualified_from_observation_scoring() {
     let mut oracle = PrivilegedOracle::default();
     let dec = oracle.decide_oracle(&w);
     assert_eq!(dec.mode, PolicyMode::PrivilegedOracle);
+}
+
+#[test]
+fn pixel_frame_agent_navigates_purely_from_rendered_pixels() {
+    let cfg = WorldConfig::default();
+    let gen = ChunkGenerator::new(20261206, DifficultyStratum::Calm, cfg.clone());
+    let mut world = WorldState::new(
+        20261206,
+        DifficultyStratum::Calm,
+        ThemeVariant::MagRailSector9,
+        cfg.clone(),
+    );
+    let mut lat = LatencyBuffer::new(cfg.control_latency_ticks);
+    let mut agent = PixelFrameAgent::default();
+
+    for _ in 0..360 {
+        gen.ensure_horizon(&mut world);
+        let frame = render_pixel_frame(&world);
+        let dec = agent.decide_from_pixels(
+            &frame,
+            world.player.pos,
+            world.player.vel,
+            world.player.current_lane,
+            world.player.target_lane,
+            world.player.switch_start_x,
+            world.player.lane_transition_ticks_rem,
+            world.player.posture,
+            world.player.roll_ticks_rem,
+            world.player.grounded,
+            world.player.coyote_ticks_rem,
+            lat.pending(),
+            &cfg,
+        );
+        assert_eq!(dec.mode, PolicyMode::PixelPlanner);
+        let applied = lat.push_and_pop(dec.action);
+        step_world(&mut world, applied);
+        if !world.player.alive {
+            eprintln!("PIXEL CRASH tick={} pos={:?} crash={:?}", world.clock.tick, world.player.pos, world.player.crash);
+            break;
+        }
+        world.prune_behind();
+    }
+
+    assert!(world.player.survival_ticks >= 240, "pixel agent should navigate calm corridor cleanly (got {} ticks)", world.player.survival_ticks);
 }

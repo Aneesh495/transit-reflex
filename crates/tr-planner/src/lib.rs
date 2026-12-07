@@ -2,10 +2,12 @@
 //! and Collect-vs-Avoid route comparison for Transit Reflex.
 
 pub mod oracle;
+pub mod pixel_agent;
 pub mod policy;
 pub mod timed_planner;
 
 pub use oracle::{PrivilegedOracle, RouteComparisonReport};
+pub use pixel_agent::PixelFrameAgent;
 pub use policy::{ObservationAgent, OracleEvaluator, PlannerDecision, PolicyMode};
 pub use timed_planner::{
     CenterBaseline, GreedyReflexBaseline, PlannerConfig, SafeTimedPlanner,
