@@ -2,12 +2,16 @@
 //! and boundary edge conservatism auditor for Transit Reflex.
 
 pub mod abstraction;
+pub mod boundary_fuzzer;
 pub mod inductive;
 pub mod invariant;
 pub mod reach_lattice;
 
 pub use abstraction::{
     check_abstract_step_safety, step_abstract, AbstractSafetyResult, AbstractState, PostureMask,
+};
+pub use boundary_fuzzer::{
+    run_boundary_manifold_fuzz, BoundaryFuzzReport, BoundaryHistogram,
 };
 pub use inductive::{abstract_state_in_domain, verify_inductive_tube, InductiveTubeResult};
 pub use invariant::{
