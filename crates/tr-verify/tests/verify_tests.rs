@@ -5,8 +5,8 @@ use tr_obs::{LatencyBuffer, StructuredObs};
 use tr_planner::{ObservationAgent, PlannerConfig, PolicyMode, SafeTimedPlanner};
 use tr_replay::{replay_bundle, ReplayBundle, ReplayCheckpointRef, StorageRotator};
 use tr_verify::{
-    run_extended_negative_controls, run_semantic_negative_controls, verify_independent_kinematics,
-    AcceptanceSummary, EvidenceVerifier,
+    audit_differential_stability, run_extended_negative_controls, run_semantic_negative_controls,
+    verify_independent_kinematics, AcceptanceSummary, EvidenceVerifier,
 };
 use tr_world::{step_world, DifficultyStratum, ThemeVariant, TickEvent, WorldConfig, WorldState};
 
@@ -163,6 +163,8 @@ fn valid_bundle_passes_verifier_and_all_four_negative_controls_reject() {
 
     let phys_audit = verify_independent_kinematics(&collect_bundle);
     assert!(phys_audit.passed, "independent physics audit failed: {:?}", phys_audit);
+    let diff_audit = audit_differential_stability(&collect_bundle);
+    assert!(diff_audit.exact_hash_reproducible);
 
     // Storage rotator cap check.
     let rot_dir = dir.join("rot");
