@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "crates/tr-math",
     "crates/tr-world",
+    "crates/tr-gen",
 ]
 
 [workspace.package]
