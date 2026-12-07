@@ -2,10 +2,12 @@
 //! swept collision resolution, and atomic checkpoint recovery for Transit Reflex.
 
 pub mod actions;
+pub mod biome_lighting;
 pub mod checkpoint;
 pub mod config;
 pub mod entities;
 pub mod event_log;
+pub mod kinematics_profile;
 pub mod kinematics_table;
 pub mod metrics;
 pub mod ring_history;
@@ -13,6 +15,10 @@ pub mod scenery;
 pub mod world;
 
 pub use actions::{Action, Posture};
+pub use biome_lighting::{
+    compute_atmosphere_lut, generate_catenary_spans, AtmosphereBand, CameraRigState,
+    CatenaryGantrySpan,
+};
 pub use checkpoint::{WorldCheckpoint, CHECKPOINT_FORMAT_VERSION};
 pub use config::{
     DifficultyStratum, ThemeVariant, WorldConfig, CORRIDOR_HALF_WIDTH, LANE_WIDTH, LANE_X,
@@ -23,6 +29,10 @@ pub use entities::{
     SurfaceSegment,
 };
 pub use event_log::EventLedger;
+pub use kinematics_profile::{
+    build_motion_profile_table, minimum_reaction_distance_m, runner_specific_energy,
+    MotionProfileTable, MotionSamplePoint,
+};
 pub use kinematics_table::KinematicEnvelope;
 pub use metrics::CoinOpportunityAudit;
 pub use ring_history::{CollisionReviewBuffer, ReviewFrame};
