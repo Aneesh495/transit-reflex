@@ -1,7 +1,8 @@
 use tr_math::{
-    capsule_vs_capsule_clearance, cosine_ease_interval, derive_seed, swept_capsule_vs_aabb,
-    swept_capsule_vs_capsule, Aabb3, Box3Interval, Capsule3, FrustumPlanes, FrustumSensor,
-    Interval, LongitudinalBucket, Mat4, SplitMix64, TickClock, Vec3,
+    capsule_vs_capsule_clearance, cosine_ease_interval, cubic_hermite_vec3, derive_seed,
+    paired_bootstrap_diff_ci, summarize_quantiles, swept_capsule_vs_aabb, swept_capsule_vs_capsule,
+    Aabb3, BinomialConfidence, Box3Interval, Capsule3, Fixed32_32, FixedVec3, FrustumPlanes,
+    FrustumSensor, Interval, LongitudinalBucket, Mat4, RampWedge3, SplitMix64, TickClock, Vec3,
 };
 
 #[test]
@@ -101,4 +102,34 @@ fn frustum_planes_and_capsule_sweep_behave_consistently() {
     let ease = cosine_ease_interval(Interval::new(0.2, 0.8));
     assert!(ease.min < 0.12 && ease.max > 0.88);
     assert_eq!(LongitudinalBucket::range_for_span(1.0, 9.0, 4.0), (0, 2));
+}
+
+#[test]
+fn fixed_point_and_statistical_helpers_are_accurate() {
+    let f = FixedVec3::from_vec3(Vec3::new(-2.5, 1.25, 18.75));
+    let back = f.to_vec3();
+    assert!((back.x - (-2.5)).abs() < 1e-8);
+    assert!((Fixed32_32::from_f64(3.5).mul(Fixed32_32::from_f64(2.0)).to_f64() - 7.0).abs() < 1e-8);
+
+    let ramp = RampWedge3 {
+        x_min: -1.0,
+        x_max: 1.0,
+        z_start: 10.0,
+        z_end: 18.0,
+        y_start: 0.0,
+        y_end: 2.4,
+    };
+    assert!(ramp.slope_normal().y > 0.9);
+    let ei = ramp.elevation_interval(Interval::new(12.0, 14.0)).unwrap();
+    assert!(ei.contains(0.6) && ei.contains(1.2));
+
+    let mid = cubic_hermite_vec3(Vec3::ZERO, Vec3::UNIT_Z, Vec3::new(0.0, 0.0, 10.0), Vec3::UNIT_Z, 0.5);
+    assert!((mid.z - 5.0).abs() < 1e-9);
+
+    let ci = BinomialConfidence::wilson_95(95, 100);
+    assert!(ci.ci95_low > 0.88 && ci.ci95_high < 0.985);
+    let q = summarize_quantiles(&[1.0, 2.0, 3.0, 4.0, 5.0]);
+    assert!((q.p50 - 3.0).abs() < 1e-9);
+    let (diff, lo, hi) = paired_bootstrap_diff_ci(&[10.0, 12.0, 11.0], &[5.0, 6.0, 5.0], 400, 7);
+    assert!(diff > 5.0 && lo <= diff && diff <= hi);
 }
