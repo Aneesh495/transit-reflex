@@ -4,6 +4,7 @@ members = [
     "crates/tr-math",
     "crates/tr-world",
     "crates/tr-gen",
+    "crates/tr-safety",
 ]
 
 [workspace.package]
