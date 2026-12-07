@@ -1,0 +1,93 @@
+use tr_gen::ChunkGenerator;
+use tr_obs::{LatencyBuffer, StructuredObs};
+use tr_planner::{
+    ObservationAgent, OracleEvaluator, PlannerConfig, PolicyMode, PrivilegedOracle,
+    SafeTimedPlanner,
+};
+use tr_world::{step_world, DifficultyStratum, ThemeVariant, WorldConfig, WorldState};
+
+fn run_seed_with_agent(
+    seed: u64,
+    stratum: DifficultyStratum,
+    chunks: u64,
+    agent: &mut dyn ObservationAgent,
+) -> (bool, u64, u64, f64) {
+    let cfg = WorldConfig::default();
+    let gen = ChunkGenerator::new(seed, stratum, cfg.clone());
+    let mut world = WorldState::new(seed, stratum, ThemeVariant::MagRailSector9, cfg.clone());
+    let mut lat = LatencyBuffer::new(cfg.control_latency_ticks);
+    let target_z = (chunks as f64) * cfg.chunk_length_m;
+    let mut min_slack = f64::INFINITY;
+
+    while world.player.alive && world.player.pos.z < target_z && world.clock.tick < 20_000 {
+        gen.ensure_horizon(&mut world);
+        let obs = StructuredObs::extract(&world, lat.pending()).unwrap();
+        let dec = agent.decide(&obs, &cfg);
+        min_slack = min_slack.min(dec.safe_action_slack_secs);
+        let applied = lat.push_and_pop(dec.action);
+        step_world(&mut world, applied);
+        if !world.player.alive {
+            let chunk_idx = (world.player.pos.z / cfg.chunk_length_m) as u64;
+            let pat = gen.select_pattern(chunk_idx);
+            eprintln!(
+                "CRASH seed={} mode={:?} chunk={} pattern={:?} tick={} pos={:?} crash={:?} obs_cnt={} occ={}",
+                seed,
+                agent.mode(),
+                chunk_idx,
+                pat,
+                world.clock.tick,
+                world.player.pos,
+                world.player.crash,
+                obs.obstacles.len(),
+                obs.occluded_count
+            );
+        }
+        world.prune_behind();
+    }
+
+    (
+        world.player.alive && world.player.pos.z >= target_z,
+        world.player.coins_collected,
+        world.player.survival_ticks,
+        min_slack,
+    )
+}
+
+#[test]
+fn survive_collect_and_survive_avoid_both_clear_dual_feasible_chunks() {
+    let mut collect = SafeTimedPlanner::new(PlannerConfig::survive_collect());
+    let mut avoid = SafeTimedPlanner::new(PlannerConfig::survive_avoid_coins());
+
+    let (c_ok, c_coins, _, c_slack) =
+        run_seed_with_agent(20261206, DifficultyStratum::DualFeasible, 10, &mut collect);
+    let (a_ok, a_coins, _, a_slack) =
+        run_seed_with_agent(20261206, DifficultyStratum::DualFeasible, 10, &mut avoid);
+
+    assert!(c_ok, "collector must survive all 10 dual-feasible chunks");
+    assert!(a_ok, "avoidance agent must survive all 10 dual-feasible chunks");
+    assert!(c_coins > 0, "collector should collect coins when feasible");
+    assert_eq!(a_coins, 0, "avoidance agent must achieve zero coin contact");
+    assert!(c_slack >= 0.0 && a_slack >= 0.0);
+}
+
+#[test]
+fn survive_collect_survives_adversarial_stratum() {
+    let mut collect = SafeTimedPlanner::new(PlannerConfig::survive_collect());
+    let (ok, _, ticks, _) =
+        run_seed_with_agent(777, DifficultyStratum::Adversarial, 10, &mut collect);
+    assert!(ok, "safe timed planner must survive adversarial chunks");
+    assert!(ticks > 500);
+}
+
+#[test]
+fn privileged_oracle_is_disqualified_from_observation_scoring() {
+    assert!(!PolicyMode::PrivilegedOracle.is_scoring_eligible());
+    assert!(PolicyMode::SurviveCollect.is_scoring_eligible());
+    assert!(PolicyMode::SurviveAvoidCoins.is_scoring_eligible());
+
+    let cfg = WorldConfig::default();
+    let w = WorldState::new(1, DifficultyStratum::Standard, ThemeVariant::MagRailSector9, cfg);
+    let mut oracle = PrivilegedOracle::default();
+    let dec = oracle.decide_oracle(&w);
+    assert_eq!(dec.mode, PolicyMode::PrivilegedOracle);
+}
