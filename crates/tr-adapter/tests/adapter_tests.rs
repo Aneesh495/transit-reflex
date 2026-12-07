@@ -1,8 +1,8 @@
 use tr_adapter::{
-    AdapterHandshake, AdapterRejectionReason, LocalTargetAdapter, TargetAuthorization,
-    ADAPTER_PROTOCOL_VERSION,
+    official_target_matrix, AdapterHandshake, AdapterRejectionReason, CorridorViewportCalib,
+    LocalTargetAdapter, TargetAuthorization, TargetCoverageStatus, ADAPTER_PROTOCOL_VERSION,
 };
-use tr_world::WorldConfig;
+use tr_world::{Lane, WorldConfig};
 
 #[test]
 fn public_web_and_livestream_targets_are_rejected() {
@@ -30,4 +30,10 @@ fn public_web_and_livestream_targets_are_rejected() {
         local_private_interface: true,
     };
     assert!(adapter.connect(&good_auth, &hs).is_ok());
+
+    let matrix = official_target_matrix("dev-sha");
+    assert_eq!(matrix.len(), 3);
+    assert_eq!(matrix[1].status, TargetCoverageStatus::PermissionBlocked);
+    let calib = CorridorViewportCalib::default();
+    assert_eq!(calib.map_norm_x_to_lane(0.5), Lane::CENTER);
 }

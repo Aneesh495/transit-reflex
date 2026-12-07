@@ -2,6 +2,12 @@
 //! Public play pages, embedded promotional pages, and livestreams confer no automation access
 //! and are explicitly rejected by `TargetAuthorization::validate`.
 
+pub mod subway_profile;
+
+pub use subway_profile::{
+    official_target_matrix, AdapterCommandPacket, CorridorViewportCalib, TargetProfileDescriptor,
+};
+
 use serde::{Deserialize, Serialize};
 use tr_obs::StructuredObs;
 use tr_world::{Action, WorldConfig};
