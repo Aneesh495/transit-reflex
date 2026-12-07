@@ -1,0 +1,82 @@
+use tr_math::{
+    derive_seed, Aabb3, Box3Interval, Capsule3, FrustumSensor, Interval, SplitMix64, TickClock,
+    Vec3, swept_capsule_vs_aabb,
+};
+
+#[test]
+fn swept_capsule_detects_fast_tunneling_obstacle() {
+    // Runner moves forward +1.0 m in a tick, obstacle moves -1.0 m toward runner.
+    // Neither endpoint overlaps statically, yet they cross mid-step at tau = 0.5.
+    let c0 = Capsule3::new(Vec3::new(0.0, 0.0, 0.0), 0.35, 1.75);
+    let c1 = Capsule3::new(Vec3::new(0.0, 0.0, 1.5), 0.35, 1.75);
+    let b0 = Aabb3::new(Vec3::new(-0.5, 0.0, 1.6), Vec3::new(0.5, 1.5, 2.2));
+    let b1 = Aabb3::new(Vec3::new(-0.5, 0.0, 0.1), Vec3::new(0.5, 1.5, 0.7));
+
+    assert!(!c0.intersects_aabb(b0));
+    assert!(!c1.intersects_aabb(b1));
+
+    let hit = swept_capsule_vs_aabb(c0, c1, b0, b1);
+    assert!(hit.hit, "swept test must detect mid-step crossing");
+    assert!(hit.toi > 0.1 && hit.toi < 0.9);
+    assert!(hit.min_clearance <= 0.0);
+}
+
+#[test]
+fn interval_arithmetic_preserves_enclosure() {
+    let a = Interval::new(1.2, 1.8);
+    let b = Interval::new(-0.4, 0.3);
+    let sum = a.add(b);
+    let diff = a.sub(b);
+    let prod = a.mul(b);
+
+    let mut rng = SplitMix64::new(42);
+    for _ in 0..500 {
+        let va = rng.range_f64(a.min, a.max);
+        let vb = rng.range_f64(b.min, b.max);
+        assert!(sum.contains(va + vb));
+        assert!(diff.contains(va - vb));
+        assert!(prod.contains(va * vb));
+    }
+}
+
+#[test]
+fn frustum_sensor_detects_occlusion_behind_tram() {
+    let sensor = FrustumSensor {
+        eye: Vec3::new(0.0, 1.6, 0.0),
+        max_range: 80.0,
+        min_visibility_threshold: 0.2,
+    };
+    let tall_tram = Aabb3::new(Vec3::new(-0.9, 0.0, 15.0), Vec3::new(0.9, 2.6, 25.0));
+    let hidden_hurdle = Aabb3::new(Vec3::new(-0.7, 0.0, 30.0), Vec3::new(0.7, 1.1, 31.0));
+    let open_hurdle = Aabb3::new(Vec3::new(2.0, 0.0, 30.0), Vec3::new(3.2, 1.1, 31.0));
+
+    let res_hidden = sensor.evaluate_visibility(hidden_hurdle, &[tall_tram]);
+    assert!(res_hidden.fully_occluded);
+    assert!(!res_hidden.detected);
+
+    let res_open = sensor.evaluate_visibility(open_hurdle, &[tall_tram]);
+    assert!(!res_open.fully_occluded);
+    assert!(res_open.detected);
+}
+
+#[test]
+fn box3_interval_swept_hull_encloses_endpoints() {
+    let box_a = Aabb3::new(Vec3::new(-1.0, 0.0, 5.0), Vec3::new(1.0, 2.0, 7.0));
+    let swept = box_a.swept_hull_interval(Vec3::new(0.0, 0.0, -0.8));
+    assert!(swept.z.contains(4.2));
+    assert!(swept.z.contains(7.0));
+    let unit = Box3Interval::from_swept_capsule(0.0, 0.0, 0.0, 0.0, 4.0, 4.5, 0.35, 1.75);
+    assert!(swept.overlaps(unit));
+}
+
+#[test]
+fn tick_clock_and_seed_derivation_are_deterministic() {
+    let mut clock = TickClock::default();
+    for _ in 0..60 {
+        clock.advance();
+    }
+    assert_eq!(clock.elapsed_millis(), 1000);
+    assert!((clock.elapsed_secs() - 1.0).abs() < 1e-12);
+    assert_eq!(derive_seed(12345, 7, 99), derive_seed(12345, 7, 99));
+    assert_ne!(derive_seed(12345, 7, 99), derive_seed(12345, 7, 100));
+}
