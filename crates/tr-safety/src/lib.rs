@@ -6,10 +6,12 @@ pub mod boundary_fuzzer;
 pub mod inductive;
 pub mod invariant;
 pub mod reach_lattice;
+pub mod zonotope;
 
 pub use abstraction::{
     check_abstract_step_safety, step_abstract, AbstractSafetyResult, AbstractState, PostureMask,
 };
+pub use zonotope::Zonotope3;
 pub use boundary_fuzzer::{
     run_boundary_manifold_fuzz, BoundaryFuzzReport, BoundaryHistogram,
 };
