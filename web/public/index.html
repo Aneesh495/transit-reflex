@@ -108,6 +108,7 @@
           <button class="tab-btn" data-tab="tab-vision">Pixel Vision</button>
           <button class="tab-btn" data-tab="tab-review">Collision Review</button>
           <button class="tab-btn" data-tab="tab-checkpoint">Checkpoint / Replay</button>
+          <button class="tab-btn" data-tab="tab-diagnostics">Safety &amp; Targets</button>
         </div>
 
         <div id="tab-compare" class="tab-panel active">
@@ -155,6 +156,17 @@
             <button id="btn-export-replay">Download Full Replay Bundle (.json)</button>
           </div>
           <div id="checkpoint-status" class="data-box">Ready.</div>
+        </div>
+
+        <div id="tab-diagnostics" class="tab-panel">
+          <h3>Telemetry, Safety Audit &amp; Targets</h3>
+          <canvas id="telemetry-chart" width="320" height="96"></canvas>
+          <div class="panel-actions">
+            <button id="btn-safety-audit" class="primary">Safety Audit</button>
+            <button id="btn-target-status">SYBO Targets</button>
+            <button id="btn-composite-suite">8-Scenario Matrix</button>
+          </div>
+          <div id="diagnostics-output" class="data-box">Select an audit to inspect edge conservatism and target compliance.</div>
         </div>
       </aside>
     </main>

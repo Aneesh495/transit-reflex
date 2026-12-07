@@ -1,6 +1,8 @@
 import { SoundEngine } from "./audio/synth.js";
 import { TransitClient } from "./net/client.js";
 import { BroadcastFrame } from "./types.js";
+import { DiagnosticsInspector } from "./ui/adapter_panel.js";
+import { TelemetryChartPanel } from "./ui/charts.js";
 import { HudController } from "./ui/hud.js";
 import { InspectorPanels } from "./ui/panels.js";
 import { TransitRenderer } from "./webgl/renderer.js";
@@ -11,6 +13,9 @@ function boot(): void {
   const renderer = new TransitRenderer(canvas);
   const hud = new HudController();
   const sound = new SoundEngine();
+  const chartEl = document.getElementById("telemetry-chart") as HTMLCanvasElement | null;
+  const telemetryChart = chartEl ? new TelemetryChartPanel(chartEl) : null;
+  const diagInspector = new DiagnosticsInspector("diagnostics-output");
 
   let latestFrame: BroadcastFrame | null = null;
   let prevCoins = 0;
@@ -53,9 +58,19 @@ function boot(): void {
 
     sound.updateRailHum(frame.player_vel.z, frame.alive && !frame.paused);
     hud.update(frame, renderFps);
+    telemetryChart?.pushFrame(frame, renderFps);
   }, showError);
 
   new InspectorPanels(client, () => latestFrame);
+  document.getElementById("btn-safety-audit")?.addEventListener("click", () => {
+    void diagInspector.runSafetyAudit();
+  });
+  document.getElementById("btn-target-status")?.addEventListener("click", () => {
+    void diagInspector.loadTargetAdapterStatus();
+  });
+  document.getElementById("btn-composite-suite")?.addEventListener("click", () => {
+    void diagInspector.runCompositeSuite();
+  });
   client.connect();
 
   const sendInput = (action: string) => {
