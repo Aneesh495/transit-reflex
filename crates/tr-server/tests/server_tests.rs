@@ -1,7 +1,10 @@
 use tr_planner::PolicyMode;
 use tr_server::session::{LiveSession, SessionCommand};
+use tr_server::telemetry_stream::{
+    build_adapter_status_payload, build_composite_suite_payload, build_safety_audit_payload,
+};
 use tr_server::ws::{base64_encode, compute_accept_key};
-use tr_world::{DifficultyStratum, ThemeVariant, WorldCheckpoint};
+use tr_world::{DifficultyStratum, ThemeVariant, WorldCheckpoint, WorldConfig};
 
 #[test]
 fn websocket_accept_key_matches_rfc6455_vector() {
@@ -48,4 +51,13 @@ fn live_session_handles_pause_resume_checkpoint_and_replay_export() {
     assert_eq!(replay.resume_count, 1);
     assert_eq!(replay.restore_count, 1);
     assert!(replay.segmented_run);
+
+    let cfg = WorldConfig::default();
+    let safety = build_safety_audit_payload(77, &cfg);
+    assert_eq!(safety.edge_audit.total_false_safe_violations, 0);
+    assert_eq!(safety.boundary_fuzz.false_safe_violations, 0);
+    let adapter = build_adapter_status_payload("test-sha");
+    assert_eq!(adapter.targets.len(), 3);
+    let composite = build_composite_suite_payload(77, &cfg);
+    assert_eq!(composite.certified_count, 8);
 }
