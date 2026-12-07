@@ -1,3 +1,9 @@
+pub mod independent_physics;
+pub mod neg_controls_ext;
+
+pub use independent_physics::{verify_independent_kinematics, IndependentPhysicsAudit};
+pub use neg_controls_ext::run_extended_negative_controls;
+
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
@@ -179,8 +185,15 @@ impl EvidenceVerifier {
             }
         };
 
-        // 3. Verify time-integrity, event consistency, and internal bundle SHA-256s.
+        // 3. Verify time-integrity, scoring eligibility, event consistency, and internal bundle SHA-256s.
         for (label, b) in [("collect", &collect_bundle), ("avoid", &avoid_bundle)] {
+            if !b.policy_mode.is_scoring_eligible() {
+                diagnostics.push(format!(
+                    "{} bundle declares non-scoring-eligible policy {:?}",
+                    label, b.policy_mode
+                ));
+                return fail_report(VerificationFailureKind::SafetyInvariantViolation, diagnostics);
+            }
             if b.wall_elapsed_secs <= 0.0
                 || !b.wall_elapsed_secs.is_finite()
                 || b.wall_end_unix_ms < b.wall_start_unix_ms
