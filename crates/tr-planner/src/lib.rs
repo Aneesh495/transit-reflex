@@ -4,6 +4,7 @@
 pub mod arrival_intervals;
 pub mod cbf_shield;
 pub mod comparator;
+pub mod mcts_planner;
 pub mod oracle;
 pub mod pixel_agent;
 pub mod policy;
@@ -14,6 +15,7 @@ pub use arrival_intervals::{
     build_lane_arrival_schedule, lane_posture_safe_at_time, ArrivalWindow, LaneArrivalSchedule,
 };
 pub use cbf_shield::{obstacle_arrival_interval_secs, CbfSafetyShield, ShieldDiagnostics};
+pub use mcts_planner::{MctsConfig, MctsSafetyPlanner};
 pub use trajectory_eval::{evaluate_pareto_frontier, ParetoFrontier, TrajectoryCandidate};
 pub use comparator::{compare_collect_vs_avoid, measure_oracle_regret, RegretAttributionReport};
 pub use oracle::{PrivilegedOracle, RouteComparisonReport};
