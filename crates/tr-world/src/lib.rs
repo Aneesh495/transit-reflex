@@ -5,6 +5,8 @@ pub mod actions;
 pub mod checkpoint;
 pub mod config;
 pub mod entities;
+pub mod event_log;
+pub mod kinematics_table;
 pub mod metrics;
 pub mod ring_history;
 pub mod scenery;
@@ -20,6 +22,8 @@ pub use entities::{
     CoinPlacementKind, FluxCoin, Lane, Obstacle, ObstacleKind, OneWayFork, SurfaceKind,
     SurfaceSegment,
 };
+pub use event_log::EventLedger;
+pub use kinematics_table::KinematicEnvelope;
 pub use metrics::CoinOpportunityAudit;
 pub use ring_history::{CollisionReviewBuffer, ReviewFrame};
 pub use scenery::{generate_viaduct_bays, RunnerPose, ThemeLightingProfile, ViaductBay};

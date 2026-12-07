@@ -1,9 +1,9 @@
 use tr_math::{Aabb3, Vec3};
 use tr_world::{
     generate_viaduct_bays, step_world, Action, CoinOpportunityAudit, CoinPlacementKind,
-    CollisionReviewBuffer, DifficultyStratum, FluxCoin, Lane, Obstacle, ObstacleKind, OneWayFork,
-    Posture, RunnerPose, SurfaceKind, SurfaceSegment, ThemeLightingProfile, ThemeVariant,
-    WorldCheckpoint, WorldConfig, WorldState,
+    CollisionReviewBuffer, DifficultyStratum, EventLedger, FluxCoin, KinematicEnvelope, Lane,
+    Obstacle, ObstacleKind, OneWayFork, Posture, RunnerPose, SurfaceKind, SurfaceSegment,
+    ThemeLightingProfile, ThemeVariant, WorldCheckpoint, WorldConfig, WorldState,
 };
 
 #[test]
@@ -195,4 +195,17 @@ fn collision_review_buffer_and_opportunity_audit_work() {
     let audit = CoinOpportunityAudit::audit_coins(&coins, &[]);
     assert_eq!(audit.safely_reachable_coins, 1);
     assert!((CoinOpportunityAudit::collection_fraction(1, 1) - 1.0).abs() < 1e-9);
+
+    let cfg2 = WorldConfig::default();
+    let env = KinematicEnvelope::from_config(&cfg2);
+    assert!((env.jump_apex_height_m - cfg2.max_jump_apex()).abs() < 1e-9);
+    let arc = KinematicEnvelope::sample_jump_arc(Vec3::ZERO, 20.0, &cfg2, 9);
+    assert_eq!(arc.len(), 9);
+    assert!(KinematicEnvelope::time_to_intercept_secs(0.0, 20.0, 40.0, -20.0).is_some());
+
+    let mut ledger = EventLedger::default();
+    for ev in &w.events {
+        ledger.record(ev.clone());
+    }
+    assert!(ledger.to_csv().starts_with("index,kind,tick,detail"));
 }
