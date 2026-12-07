@@ -1,6 +1,7 @@
 use tr_adapter::{
     official_target_matrix, AdapterHandshake, AdapterRejectionReason, CorridorViewportCalib,
-    LocalTargetAdapter, TargetAuthorization, TargetCoverageStatus, ADAPTER_PROTOCOL_VERSION,
+    LocalTargetAdapter, PixelFrameBridge, TargetAuthorization, TargetCoverageStatus,
+    ADAPTER_PROTOCOL_VERSION,
 };
 use tr_world::{Lane, WorldConfig};
 
@@ -36,4 +37,10 @@ fn public_web_and_livestream_targets_are_rejected() {
     assert_eq!(matrix[1].status, TargetCoverageStatus::PermissionBlocked);
     let calib = CorridorViewportCalib::default();
     assert_eq!(calib.map_norm_x_to_lane(0.5), Lane::CENTER);
+
+    let mut bridge = PixelFrameBridge::new(calib, 4);
+    let buf = vec![96u8; 160 * 120 * 3];
+    bridge.ingest_rgb_frame(1, 160, 120, &buf).unwrap();
+    assert_eq!(bridge.queued_len(), 1);
+    assert!(bridge.pop_next().is_some());
 }
