@@ -3,6 +3,7 @@ mod bench;
 mod demo;
 mod report_export;
 mod soak;
+mod suite_runner;
 mod video_capture;
 
 use std::env;
@@ -38,6 +39,7 @@ fn main() {
         "train" => cmd_train(&args[2..]),
         "acceptance" => cmd_acceptance(&args[2..]),
         "verify" => cmd_verify(&args[2..]),
+        "suite" => cmd_suite(&args[2..]),
         "capture" => cmd_capture(&args[2..]),
         "--help" | "-h" | "help" => {
             print_usage();
@@ -54,7 +56,7 @@ fn main() {
 
 fn print_usage() {
     println!(
-        "Transit Reflex CLI\n\nCommands:\n  doctor\n  demo [--seed N] [--chunks K] [--out DIR]\n  arena [--host IP] [--port PORT]\n  live [--host IP] [--port PORT] [--seed N] [--policy MODE]\n  bench [--chunks N] [--seed-base N] [--out DIR]\n  soak [--ticks N] [--realtime-secs S] [--seed-base N] [--out DIR]\n  check-safe [--samples N] [--out DIR]\n  replay --bundle FILE\n  train [--out DIR]\n  acceptance [--out DIR] [--chunks N] [--ticks N] [--realtime-secs S]\n  verify --bundle DIR [--run-negative-controls]\n  capture [--seed N] [--policy MODE] [--ticks K] [--out DIR] [--mp4 FILE]"
+        "Transit Reflex CLI\n\nCommands:\n  doctor\n  demo [--seed N] [--chunks K] [--out DIR]\n  arena [--host IP] [--port PORT]\n  live [--host IP] [--port PORT] [--seed N] [--policy MODE]\n  bench [--chunks N] [--seed-base N] [--out DIR]\n  soak [--ticks N] [--realtime-secs S] [--seed-base N] [--out DIR]\n  check-safe [--samples N] [--out DIR]\n  replay --bundle FILE\n  train [--out DIR]\n  acceptance [--out DIR] [--chunks N] [--ticks N] [--realtime-secs S]\n  verify --bundle DIR [--run-negative-controls]\n  suite [--seed-base N] [--seeds K] [--chunks C] [--out DIR]\n  capture [--seed N] [--policy MODE] [--ticks K] [--out DIR] [--mp4 FILE]"
     );
 }
 
@@ -223,6 +225,20 @@ fn cmd_verify(args: &[String]) -> Result<(), String> {
     );
     let neg = has_flag(args, "--run-negative-controls");
     acceptance::run_verify(&bundle_dir, neg)
+}
+
+fn cmd_suite(args: &[String]) -> Result<(), String> {
+    let seed_base = get_arg(args, "--seed-base").and_then(|s| s.parse().ok()).unwrap_or(1000);
+    let seeds = get_arg(args, "--seeds").and_then(|s| s.parse().ok()).unwrap_or(5);
+    let chunks = get_arg(args, "--chunks").and_then(|s| s.parse().ok()).unwrap_or(6);
+    let out_dir = PathBuf::from(get_arg(args, "--out").unwrap_or_else(|| "runs/suite".into()));
+    let rep = suite_runner::run_comparative_suite(seed_base, seeds, chunks, &out_dir)?;
+    println!(
+        "Comparative suite finished ({} rows, Mann-Whitney p={:.4})",
+        rep.rows.len(),
+        rep.collect_vs_greedy_mw.p_value_approx
+    );
+    Ok(())
 }
 
 fn cmd_capture(args: &[String]) -> Result<(), String> {
