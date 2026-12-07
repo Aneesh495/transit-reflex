@@ -11,6 +11,7 @@ members = [
     "crates/tr-replay",
     "crates/tr-verify",
     "crates/tr-adapter",
+    "crates/tr-server",
 ]
 
 [workspace.package]
