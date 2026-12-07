@@ -1,8 +1,10 @@
 import { Mat4 } from "../math3d.js";
 import { BroadcastFrame } from "../types.js";
+import { CameraMode, CameraRig } from "./camera_rig.js";
 import { createPrismMesh, createRampMesh, createUnitBoxMesh, MeshHandle } from "./meshes.js";
 import { drawExtended3dOverlays } from "./overlays3d.js";
 import { ParticleSystem } from "./particles.js";
+import { drawProceduralCityscape } from "./procedural_city.js";
 import { drawDetailedObstacle } from "./scenery_meshes.js";
 import { compileProgram, LINE_FRAG_SRC, LINE_VERT_SRC, MESH_FRAG_SRC, MESH_VERT_SRC } from "./shaders.js";
 
@@ -19,6 +21,7 @@ export class TransitRenderer {
   private lineVao: WebGLVertexArrayObject;
   private lineBuf: WebGLBuffer;
   private particles: ParticleSystem;
+  private cameraRig = new CameraRig();
   private lastTimeSec = 0;
   private showOverlays = true;
 
@@ -74,6 +77,10 @@ export class TransitRenderer {
     this.showOverlays = show;
   }
 
+  public cycleCameraMode(): CameraMode {
+    return this.cameraRig.cycleMode();
+  }
+
   public resize(width: number, height: number): void {
     this.gl.viewport(0, 0, Math.max(1, width), Math.max(1, height));
   }
@@ -95,20 +102,8 @@ export class TransitRenderer {
     if (!frame) return;
 
     const p = frame.player_pos;
-    const eye = {
-      x: p.x * 0.55,
-      y: p.y + 3.6,
-      z: p.z - 6.2,
-    };
-    const target = {
-      x: p.x * 0.4,
-      y: p.y + 1.35,
-      z: p.z + 18.0,
-    };
     const aspect = canvas.width / Math.max(1, canvas.height);
-    const proj = Mat4.perspective((62 * Math.PI) / 180, aspect, 0.25, 160);
-    const view = Mat4.lookAt(eye, target, { x: 0, y: 1, z: 0 });
-    const vp = proj.multiply(view);
+    const { vp, eye } = this.cameraRig.computeViewProj(frame, aspect, timeSec);
 
     gl.useProgram(this.meshProg);
     gl.uniformMatrix4fv(this.uVp, false, vp.m);
@@ -117,6 +112,8 @@ export class TransitRenderer {
     gl.uniform1f(this.uFogDensity, frame.lighting.fog_density);
     gl.uniform3f(this.uCameraPos, eye.x, eye.y, eye.z);
     gl.uniform1f(this.uAlpha, 1.0);
+
+    drawProceduralCityscape(frame, timeSec, (c, s, col, em) => this.drawBox(c, s, col, em));
 
     // 1. Render continuous 3-lane viaduct bed & glowing mag-rails
     const zStart = Math.floor(p.z / 8) * 8 - 8;
