@@ -1,0 +1,11 @@
+[package]
+name = "tr-obs"
+version.workspace = true
+edition.workspace = true
+license = "MIT"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+tr-math = { path = "../tr-math" }
+tr-world = { path = "../tr-world" }
