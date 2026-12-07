@@ -1,4 +1,8 @@
-use tr_replay::{rle_decode_actions, rle_encode_actions, SessionLifecycleCounters};
+use tr_replay::{
+    audit_soak_continuity, decode_binary_replay, encode_binary_replay, rle_decode_actions,
+    rle_encode_actions, ReplayBundle, SessionLifecycleCounters, SoakSegmentRecord,
+};
+use tr_world::{DifficultyStratum, ThemeVariant, WorldConfig};
 
 #[test]
 fn rle_action_codec_round_trips_exact_ticks() {
@@ -14,4 +18,80 @@ fn rle_action_codec_round_trips_exact_ticks() {
 
     let counters = SessionLifecycleCounters::default();
     assert!(counters.is_strictly_uninterrupted());
+
+    let mut bundle = ReplayBundle {
+        format_version: 1,
+        run_id: "test".into(),
+        source_sha: "abc".into(),
+        seed: 7,
+        stratum: DifficultyStratum::Standard,
+        theme: ThemeVariant::MagRailSector9,
+        policy_mode: tr_planner::PolicyMode::SurviveCollect,
+        config: WorldConfig::default(),
+        wall_start_unix_ms: 1000,
+        wall_end_unix_ms: 2000,
+        wall_elapsed_secs: 1.0,
+        sim_duration_secs: 10.0,
+        speed_ratio: 10.0,
+        total_ticks: seq.len() as u64,
+        resets_count: 0,
+        pause_count: 0,
+        resume_count: 0,
+        disconnect_count: 0,
+        restart_count: 0,
+        restore_count: 0,
+        segmented_run: false,
+        segment_index: 0,
+        deaths_count: 0,
+        coins_collected: 0,
+        reachable_coin_opportunities: 0,
+        collection_opportunity_fraction: 0.0,
+        avoidable_coins_on_route: 0,
+        near_misses: 0,
+        actions: seq.clone(),
+        checkpoints: Vec::new(),
+        death_events: Vec::new(),
+        coin_events: Vec::new(),
+        near_miss_events: Vec::new(),
+        final_state_hash: "00".into(),
+        bundle_sha256: String::new(),
+    };
+    bundle.seal();
+    let bin = encode_binary_replay(&bundle);
+    let (hdr, dec_acts, _) = decode_binary_replay(&bin).unwrap();
+    assert_eq!(hdr.seed, 7);
+    assert_eq!(dec_acts, seq);
+
+    let segs = vec![
+        SoakSegmentRecord {
+            segment_index: 0,
+            policy_mode: tr_planner::PolicyMode::SurviveCollect,
+            seed: 7,
+            start_tick: 0,
+            end_tick: 600,
+            wall_elapsed_secs: 1.0,
+            sim_duration_secs: 10.0,
+            distance_m: 190.0,
+            coins_collected: 4,
+            near_misses: 1,
+            start_state_hash: "a".into(),
+            end_state_hash: "b".into(),
+        },
+        SoakSegmentRecord {
+            segment_index: 1,
+            policy_mode: tr_planner::PolicyMode::SurviveCollect,
+            seed: 7,
+            start_tick: 600,
+            end_tick: 1200,
+            wall_elapsed_secs: 1.0,
+            sim_duration_secs: 10.0,
+            distance_m: 380.0,
+            coins_collected: 8,
+            near_misses: 2,
+            start_state_hash: "b".into(),
+            end_state_hash: "c".into(),
+        },
+    ];
+    let soak = audit_soak_continuity(&segs, SessionLifecycleCounters::default());
+    assert!(soak.continuous_tick_chain && soak.continuous_hash_chain && !soak.uninterrupted_24h_eligible);
 }
