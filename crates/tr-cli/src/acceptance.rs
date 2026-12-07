@@ -4,7 +4,10 @@ use std::path::Path;
 use tr_learned::train_and_evaluate;
 use tr_planner::PolicyMode;
 use tr_safety::audit_regulator_edges;
-use tr_verify::{run_semantic_negative_controls, AcceptanceSummary, EvidenceVerifier};
+use tr_verify::{
+    run_extended_negative_controls, run_semantic_negative_controls, AcceptanceSummary,
+    EvidenceVerifier,
+};
 use tr_world::{DifficultyStratum, WorldConfig};
 
 use crate::bench::run_bench;
@@ -121,6 +124,7 @@ pub fn run_acceptance(
         serde_json::to_vec_pretty(&learned_rep).map_err(|e| e.to_string())?,
     )
     .map_err(|e| e.to_string())?;
+    crate::report_export::export_acceptance_reports(&summary, out_dir)?;
 
     EvidenceVerifier::write_manifest(out_dir, &sha, now_unix_ms())?;
     println!("Acceptance bundle written to {}", out_dir.display());
@@ -149,7 +153,9 @@ pub fn run_verify(bundle_dir: &Path, with_neg_controls: bool) -> Result<(), Stri
 
     if with_neg_controls {
         let scratch = bundle_dir.join("_neg_controls_scratch");
-        let ctrls = run_semantic_negative_controls(bundle_dir, &scratch)?;
+        let mut ctrls = run_semantic_negative_controls(bundle_dir, &scratch)?;
+        let ext = run_extended_negative_controls(bundle_dir, &scratch)?;
+        ctrls.extend(ext);
         fs::write(
             bundle_dir.join("negative_controls_report.json"),
             serde_json::to_vec_pretty(&ctrls).map_err(|e| e.to_string())?,
