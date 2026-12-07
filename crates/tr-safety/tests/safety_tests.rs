@@ -1,6 +1,6 @@
 use tr_safety::{
-    abstract_state_in_domain, audit_regulator_edges, check_domain_scope, verify_inductive_tube,
-    AbstractState, OutOfScopeReason,
+    abstract_state_in_domain, audit_regulator_edges, check_domain_scope, compute_viability_kernel,
+    verify_inductive_tube, AbstractState, OutOfScopeReason,
 };
 use tr_world::{Action, DifficultyStratum, ThemeVariant, WorldConfig, WorldState};
 
@@ -46,4 +46,7 @@ fn inductive_tube_verifier_encloses_multi_step_trajectory() {
     let res = verify_inductive_tube(&w, &acts, cfg.control_latency_ticks);
     assert!(res.closed_invariant_holds, "tube failed at {:?}", res.failure_step);
     assert_eq!(res.steps_verified, acts.len());
+
+    let kernel = compute_viability_kernel(0.0, 48.0, 4.0, &w.obstacles, &w.surfaces, &cfg);
+    assert!(kernel.non_empty_kernel && kernel.entry_safe_states > 0);
 }
