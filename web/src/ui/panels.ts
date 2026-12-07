@@ -1,5 +1,6 @@
 import { TransitClient } from "../net/client.js";
 import { BroadcastFrame, ReviewFrame } from "../types.js";
+import { renderReviewMinimap } from "./replay_studio.js";
 
 /** Wires inspector tabs: Route Comparator, Pixel-Vision Preview, Collision Review, and Checkpoints. */
 export class InspectorPanels {
@@ -149,6 +150,10 @@ export class InspectorPanels {
     const f = this.reviewFrames[idx];
     if (!f) return;
     this.elReviewLabel.textContent = `Tick ${f.tick} (${idx + 1}/${this.reviewFrames.length})`;
+    const minimap = document.getElementById("review-minimap") as HTMLCanvasElement | null;
+    if (minimap) {
+      renderReviewMinimap(minimap, this.reviewFrames, idx);
+    }
     this.elReviewOut.textContent = [
       `Tick: ${f.tick} | Sim: ${f.sim_secs.toFixed(3)}s | Alive: ${f.alive}`,
       `Pos: (${f.player_pos.x.toFixed(2)}, ${f.player_pos.y.toFixed(2)}, ${f.player_pos.z.toFixed(2)})`,
