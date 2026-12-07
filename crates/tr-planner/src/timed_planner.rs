@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use tr_math::{Aabb3, Capsule3, Vec3};
+use tr_math::{swept_capsule_vs_aabb, Aabb3, Capsule3, Vec3};
 use tr_obs::StructuredObs;
 use tr_world::{
     nearest_lane, Action, Lane, ObstacleKind, Posture, SurfaceKind, WorldConfig, LANE_WIDTH,
@@ -210,23 +210,23 @@ impl SimNode {
         }
 
         let c1 = self.capsule(cfg);
-        let c_mid = Capsule3::new(
-            c0.base.lerp(c1.base, 0.5),
-            0.5 * (c0.radius + c1.radius),
-            0.5 * (c0.height + c1.height),
-        );
         for ob in &obs.obstacles {
             let b0 = ob.bounds.translated(ob.velocity * sim_t);
             let b1 = ob.bounds.translated(ob.velocity * (sim_t + dt));
-            if c1.base.z < b1.min.z - 1.8 || c0.base.z > b0.max.z + 1.8 {
+            let z_min = b0.min.z.min(b1.min.z) - 2.0;
+            let z_max = b0.max.z.max(b1.max.z) + 2.0;
+            if c1.base.z < z_min && c0.base.z < z_min {
                 continue;
             }
-            let b_mid = Aabb3::new(b0.min.lerp(b1.min, 0.5), b0.max.lerp(b1.max, 0.5));
-            let clr = c0
-                .clearance_to_aabb(b0)
-                .min(c_mid.clearance_to_aabb(b_mid))
-                .min(c1.clearance_to_aabb(b1))
-                - 0.015;
+            if c0.base.z > z_max && c1.base.z > z_max {
+                continue;
+            }
+            let swept = swept_capsule_vs_aabb(c0, c1, b0, b1);
+            let clr = if swept.hit {
+                -0.01
+            } else {
+                swept.min_clearance - 0.015
+            };
             self.min_clr = self.min_clr.min(clr);
             if clr <= 0.0 {
                 self.alive = false;
@@ -274,9 +274,9 @@ impl PlannerConfig {
     pub fn survive_collect() -> Self {
         Self {
             avoid_coins: false,
-            horizon_ticks: 48,
-            macro_step_ticks: 5,
-            beam_width: 10,
+            horizon_ticks: 56,
+            macro_step_ticks: 4,
+            beam_width: 14,
             safety_clearance_floor: 0.10,
         }
     }
@@ -284,9 +284,9 @@ impl PlannerConfig {
     pub fn survive_avoid_coins() -> Self {
         Self {
             avoid_coins: true,
-            horizon_ticks: 48,
-            macro_step_ticks: 5,
-            beam_width: 12,
+            horizon_ticks: 56,
+            macro_step_ticks: 4,
+            beam_width: 16,
             safety_clearance_floor: 0.10,
         }
     }
@@ -301,6 +301,17 @@ pub struct SafeTimedPlanner {
 impl SafeTimedPlanner {
     pub fn new(cfg: PlannerConfig) -> Self {
         Self { cfg }
+    }
+
+    /// Evaluates whether a candidate `action` survives the receding horizon and returns `(slack_secs, min_clearance_m)`.
+    pub fn evaluate_action_safety(
+        &self,
+        obs: &StructuredObs,
+        world_cfg: &WorldConfig,
+        action: Action,
+    ) -> Option<(f64, f64)> {
+        self.evaluate_root_action(obs, world_cfg, action)
+            .map(|(slack, clr, _, _, _)| (slack, clr))
     }
 
     fn evaluate_root_action(
@@ -413,8 +424,8 @@ impl SafeTimedPlanner {
             }
 
             candidates.sort_by(|a, b| {
-                let sa = score_branch(&a.node, self.cfg.avoid_coins);
-                let sb = score_branch(&b.node, self.cfg.avoid_coins);
+                let sa = score_branch(&a.node, self.cfg.avoid_coins, self.cfg.safety_clearance_floor);
+                let sb = score_branch(&b.node, self.cfg.avoid_coins, self.cfg.safety_clearance_floor);
                 sb.total_cmp(&sa)
             });
             // Preserve diversity across (target_lane, posture, grounded) buckets before truncating.
@@ -423,6 +434,8 @@ impl SafeTimedPlanner {
                 let dup = kept.iter().any(|k| {
                     k.node.target_lane == cand.node.target_lane
                         && k.node.posture == cand.node.posture
+                        && (k.node.roll_rem / 10) == (cand.node.roll_rem / 10)
+                        && (k.node.switch_rem == 0) == (cand.node.switch_rem == 0)
                         && k.node.grounded == cand.node.grounded
                         && k.node.coins_hit == cand.node.coins_hit
                         && (k.node.y - cand.node.y).abs() < 0.3
@@ -453,16 +466,17 @@ impl SafeTimedPlanner {
     }
 }
 
-fn score_branch(n: &SimNode, avoid_coins: bool) -> f64 {
-    let clr_term = n.min_clr.min(1.5) * 3.0;
+fn score_branch(n: &SimNode, avoid_coins: bool, safety_floor: f64) -> f64 {
+    let safe_bonus = if n.min_clr >= safety_floor { 2000.0 } else { 0.0 };
+    let clr_term = n.min_clr.min(1.5) * 4.0;
     let coin_term = if avoid_coins {
-        -(n.coins_hit as f64) * 100.0
+        -(n.coins_hit as f64) * 150.0
     } else {
         (n.coins_hit as f64) * 6.0
     };
     let center_tiebreak = if n.target_lane == Lane::CENTER { 0.08 } else { 0.0 };
     let air_penalty = if n.grounded { 0.0 } else { -0.05 };
-    clr_term + coin_term + center_tiebreak + air_penalty
+    safe_bonus + clr_term + coin_term + center_tiebreak + air_penalty
 }
 
 impl ObservationAgent for SafeTimedPlanner {
@@ -507,12 +521,12 @@ impl ObservationAgent for SafeTimedPlanner {
             {
                 let escape_bonus = (lanes_mask.count_ones() as f64) * 0.4;
                 let coin_score = if self.cfg.avoid_coins {
-                    -(coins as f64) * 120.0
+                    -(coins as f64) * 150.0
                 } else {
                     (coins as f64) * 8.0
                 };
                 let safe_bonus = if clr >= self.cfg.safety_clearance_floor {
-                    20.0
+                    2000.0
                 } else {
                     0.0
                 };

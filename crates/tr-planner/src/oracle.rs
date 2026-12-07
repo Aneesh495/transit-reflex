@@ -14,7 +14,13 @@ pub struct PrivilegedOracle {
 impl Default for PrivilegedOracle {
     fn default() -> Self {
         Self {
-            inner: SafeTimedPlanner::new(PlannerConfig::survive_collect()),
+            inner: SafeTimedPlanner::new(PlannerConfig {
+                avoid_coins: false,
+                horizon_ticks: 64,
+                macro_step_ticks: 3,
+                beam_width: 20,
+                safety_clearance_floor: 0.11,
+            }),
         }
     }
 }

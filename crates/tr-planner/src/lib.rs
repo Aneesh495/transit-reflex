@@ -1,12 +1,14 @@
 //! Receding-horizon safe timed lane planner, baseline policies, privileged oracle,
 //! and Collect-vs-Avoid route comparison for Transit Reflex.
 
+pub mod cbf_shield;
 pub mod comparator;
 pub mod oracle;
 pub mod pixel_agent;
 pub mod policy;
 pub mod timed_planner;
 
+pub use cbf_shield::{obstacle_arrival_interval_secs, CbfSafetyShield, ShieldDiagnostics};
 pub use comparator::{compare_collect_vs_avoid, measure_oracle_regret, RegretAttributionReport};
 pub use oracle::{PrivilegedOracle, RouteComparisonReport};
 pub use pixel_agent::PixelFrameAgent;
