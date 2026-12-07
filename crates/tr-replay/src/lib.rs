@@ -1,3 +1,9 @@
+pub mod segmented;
+
+pub use segmented::{
+    rle_decode_actions, rle_encode_actions, SessionLifecycleCounters, SoakSegmentRecord,
+};
+
 use std::fs;
 use std::path::{Path, PathBuf};
 
