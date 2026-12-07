@@ -1,5 +1,8 @@
-use tr_safety::{audit_regulator_edges, check_domain_scope, OutOfScopeReason};
-use tr_world::{DifficultyStratum, ThemeVariant, WorldConfig, WorldState};
+use tr_safety::{
+    abstract_state_in_domain, audit_regulator_edges, check_domain_scope, verify_inductive_tube,
+    AbstractState, OutOfScopeReason,
+};
+use tr_world::{Action, DifficultyStratum, ThemeVariant, WorldConfig, WorldState};
 
 #[test]
 fn regulator_edge_audit_proves_zero_false_safe_violations() {
@@ -30,4 +33,17 @@ fn out_of_scope_states_are_explicitly_reported() {
         check_domain_scope(&w, cfg.control_latency_ticks + 2),
         Err(OutOfScopeReason::LatencyExceededDeclaredMax)
     );
+}
+
+#[test]
+fn inductive_tube_verifier_encloses_multi_step_trajectory() {
+    let cfg = WorldConfig::default();
+    let w = WorldState::new(7, DifficultyStratum::Standard, ThemeVariant::MagRailSector9, cfg.clone());
+    let abs = AbstractState::from_player(&w.player, 0.01, 0.01);
+    assert!(abstract_state_in_domain(&abs, &cfg));
+
+    let acts = vec![Action::None, Action::LaneLeft, Action::None, Action::Jump, Action::None, Action::None];
+    let res = verify_inductive_tube(&w, &acts, cfg.control_latency_ticks);
+    assert!(res.closed_invariant_holds, "tube failed at {:?}", res.failure_step);
+    assert_eq!(res.steps_verified, acts.len());
 }
