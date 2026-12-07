@@ -7,6 +7,7 @@ members = [
     "crates/tr-safety",
     "crates/tr-obs",
     "crates/tr-planner",
+    "crates/tr-learned",
 ]
 
 [workspace.package]
