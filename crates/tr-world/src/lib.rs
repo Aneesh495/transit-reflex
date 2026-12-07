@@ -5,6 +5,9 @@ pub mod actions;
 pub mod checkpoint;
 pub mod config;
 pub mod entities;
+pub mod metrics;
+pub mod ring_history;
+pub mod scenery;
 pub mod world;
 
 pub use actions::{Action, Posture};
@@ -17,6 +20,9 @@ pub use entities::{
     CoinPlacementKind, FluxCoin, Lane, Obstacle, ObstacleKind, OneWayFork, SurfaceKind,
     SurfaceSegment,
 };
+pub use metrics::CoinOpportunityAudit;
+pub use ring_history::{CollisionReviewBuffer, ReviewFrame};
+pub use scenery::{generate_viaduct_bays, RunnerPose, ThemeLightingProfile, ViaductBay};
 pub use world::{
     nearest_lane, step_world, CrashInfo, CrashReason, PlayerState, StepOutcome, TickEvent,
     WorldState,
