@@ -1,8 +1,8 @@
 use tr_gen::ChunkGenerator;
 use tr_obs::{render_pixel_frame, LatencyBuffer, StructuredObs};
 use tr_planner::{
-    ObservationAgent, OracleEvaluator, PixelFrameAgent, PlannerConfig, PolicyMode,
-    PrivilegedOracle, SafeTimedPlanner,
+    compare_collect_vs_avoid, measure_oracle_regret, ObservationAgent, OracleEvaluator,
+    PixelFrameAgent, PlannerConfig, PolicyMode, PrivilegedOracle, SafeTimedPlanner,
 };
 use tr_world::{step_world, DifficultyStratum, ThemeVariant, WorldConfig, WorldState};
 
@@ -134,4 +134,19 @@ fn pixel_frame_agent_navigates_purely_from_rendered_pixels() {
     }
 
     assert!(world.player.survival_ticks >= 240, "pixel agent should navigate calm corridor cleanly (got {} ticks)", world.player.survival_ticks);
+}
+
+#[test]
+fn route_comparator_and_regret_attribution_run_cleanly() {
+    let cfg = WorldConfig::default();
+    let cmp = compare_collect_vs_avoid(20261206, DifficultyStratum::DualFeasible, 4, &cfg);
+    assert!(cmp.collect_survived);
+    assert!(cmp.avoid_survived);
+    assert_eq!(cmp.avoid_coins, 0);
+    assert!(cmp.collect_coins > 0);
+
+    let mut agent = SafeTimedPlanner::new(PlannerConfig::survive_collect());
+    let (reg, opp) = measure_oracle_regret(20261206, DifficultyStratum::DualFeasible, 4, &cfg, &mut agent);
+    assert!(reg.agent_survived && reg.oracle_survived);
+    assert!(opp.safely_reachable_coins > 0);
 }
