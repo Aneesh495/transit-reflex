@@ -1,0 +1,25 @@
+[package]
+name = "tr-cli"
+version.workspace = true
+edition.workspace = true
+license = "MIT"
+
+[[bin]]
+name = "transit-reflex"
+path = "src/main.rs"
+
+[dependencies]
+rayon = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tr-math = { path = "../tr-math" }
+tr-world = { path = "../tr-world" }
+tr-gen = { path = "../tr-gen" }
+tr-safety = { path = "../tr-safety" }
+tr-obs = { path = "../tr-obs" }
+tr-planner = { path = "../tr-planner" }
+tr-learned = { path = "../tr-learned" }
+tr-replay = { path = "../tr-replay" }
+tr-verify = { path = "../tr-verify" }
+tr-adapter = { path = "../tr-adapter" }
+tr-server = { path = "../tr-server" }
