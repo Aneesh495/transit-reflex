@@ -1,8 +1,12 @@
+import { BroadcastFrame } from "../types.js";
+import { FoleyDspProcessor } from "./foley_dsp.js";
+
 /** Procedural Web Audio API synthesizer for Transit Reflex sound feedback. */
 export class SoundEngine {
   private ctx: AudioContext | null = null;
   private railOsc: OscillatorNode | null = null;
   private railGain: GainNode | null = null;
+  private foley = new FoleyDspProcessor();
   private muted = false;
 
   public setMuted(m: boolean): void {
@@ -43,6 +47,10 @@ export class SoundEngine {
     this.railOsc.frequency.setTargetAtTime(freq, this.ctx.currentTime, 0.05);
     const targetGain = !this.muted && active ? 0.025 : 0.0;
     this.railGain.gain.setTargetAtTime(targetGain, this.ctx.currentTime, 0.05);
+  }
+
+  public updateSpatialFoley(frame: BroadcastFrame): void {
+    this.foley.updateFromFrame(this.ctx, this.muted, frame);
   }
 
   public playLaneShift(): void {
