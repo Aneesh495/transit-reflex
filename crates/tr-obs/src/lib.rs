@@ -2,9 +2,11 @@
 //! finite-horizon structured observations with occlusion raycasting, latency buffers,
 //! and skin-independent pixel-frame rendering and decoding.
 
+pub mod kalman_tracker;
 pub mod pixels;
 pub mod structured;
 
+pub use kalman_tracker::{AlphaBetaPixelTracker, LaneTrack};
 pub use pixels::{
     render_pixel_frame, PixelDetection, PixelFrame, PixelObsSummary, PixelVisionDecoder,
     SkinPalette, PIXEL_H, PIXEL_W,
