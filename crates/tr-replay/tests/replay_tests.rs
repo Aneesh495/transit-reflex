@@ -1,6 +1,7 @@
 use tr_replay::{
-    audit_soak_continuity, decode_binary_replay, encode_binary_replay, rle_decode_actions,
-    rle_encode_actions, ReplayBundle, SessionLifecycleCounters, SoakSegmentRecord,
+    audit_soak_continuity, decode_binary_replay, diff_replay_bundles, encode_binary_replay,
+    rle_decode_actions, rle_encode_actions, ReplayBundle, ReplaySeekIndex,
+    SessionLifecycleCounters, SoakSegmentRecord,
 };
 use tr_world::{DifficultyStratum, ThemeVariant, WorldConfig};
 
@@ -94,4 +95,10 @@ fn rle_action_codec_round_trips_exact_ticks() {
     ];
     let soak = audit_soak_continuity(&segs, SessionLifecycleCounters::default());
     assert!(soak.continuous_tick_chain && soak.continuous_hash_chain && !soak.uninterrupted_24h_eligible);
+
+    let idx = ReplaySeekIndex::build(&bundle, 100);
+    assert!(!idx.anchors.is_empty());
+    assert!(idx.lookup_anchor_before(250).unwrap().tick <= 250);
+    let diff = diff_replay_bundles(&bundle, &bundle);
+    assert!(diff.shared_seed && diff.total_action_diffs == 0);
 }
