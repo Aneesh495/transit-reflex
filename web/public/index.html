@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Transit Reflex - Mag-Rail Corridor Testbed</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div id="app-shell">
+    <header id="top-bar">
+      <div class="brand">
+        <span class="badge">SECTOR-9</span>
+        <h1>TRANSIT REFLEX</h1>
+        <span class="subtitle">Deterministic 3-Lane Mag-Rail Runner &amp; Safe Planner Testbed</span>
+      </div>
+      <div id="clock-strip">
+        <div class="stat-pill"><label>Real Time</label><span id="hud-real-time">0.00s</span></div>
+        <div class="stat-pill"><label>Sim Time</label><span id="hud-sim-time">0.00s</span></div>
+        <div class="stat-pill"><label>Speed</label><span id="hud-speed-ratio">1.00x</span></div>
+        <div class="stat-pill"><label>Render FPS</label><span id="hud-fps">60.0</span></div>
+        <div class="stat-pill"><label>Restarts</label><span id="hud-restarts">0</span></div>
+        <div class="stat-pill"><label>Pauses / Restores</label><span id="hud-lifecycle">0 / 0</span></div>
+      </div>
+    </header>
+
+    <div id="error-banner" class="hidden" role="alert"></div>
+
+    <main id="workspace">
+      <section id="viewport-pane">
+        <canvas id="gl-canvas" width="1280" height="720"></canvas>
+
+        <div id="hud-overlay-top">
+          <div class="hud-card">
+            <div class="hud-row"><span>Distance</span><strong id="hud-distance">0.0 m</strong></div>
+            <div class="hud-row"><span>Flux Coins</span><strong id="hud-coins">0 / 0 (0%)</strong></div>
+            <div class="hud-row"><span>Survival Steps</span><strong id="hud-ticks">0</strong></div>
+            <div class="hud-row"><span>Near Misses</span><strong id="hud-near-misses">0</strong></div>
+          </div>
+          <div class="hud-card">
+            <div class="hud-row"><span>Controller</span><strong id="hud-controller">Manual</strong></div>
+            <div class="hud-row"><span>Applied Input</span><strong id="hud-input">none</strong></div>
+            <div class="hud-row"><span>Latency Queue</span><strong id="hud-latency">[]</strong></div>
+            <div class="hud-row"><span>Action Slack</span><strong id="hud-slack">-</strong></div>
+          </div>
+          <div class="hud-card">
+            <div class="hud-row"><span>Lane / Posture</span><strong id="hud-posture">C / standing</strong></div>
+            <div class="hud-row"><span>Reachable Lanes</span><strong id="hud-reachable">L C R</strong></div>
+            <div class="hud-row"><span>State Hash</span><strong id="hud-hash" class="mono">-</strong></div>
+            <div class="hud-row"><span>Status</span><strong id="hud-status">RUNNING</strong></div>
+          </div>
+        </div>
+
+        <div id="crash-banner" class="hidden">
+          <h2>COLLISION DETECTED</h2>
+          <p id="crash-details"></p>
+          <div class="crash-actions">
+            <button id="btn-crash-restart" class="primary">Restart Run (R)</button>
+            <button id="btn-crash-review">Inspect Pre-Crash Frames</button>
+          </div>
+        </div>
+
+        <div id="controls-bar">
+          <div class="ctrl-group">
+            <button id="btn-agent-toggle" class="primary">Agent: OFF (Tab)</button>
+            <select id="sel-policy" title="Controller Policy">
+              <option value="survive-collect">Survive + Collect</option>
+              <option value="survive-avoid-coins">Survive + Avoid Coins</option>
+              <option value="pixel-planner">Pixel-Vision Controller</option>
+              <option value="learned-scorer">Learned MLP Scorer</option>
+              <option value="greedy-reflex">Greedy Reflex Baseline</option>
+            </select>
+            <button id="btn-pause">Pause (P)</button>
+            <button id="btn-restart">Restart (R)</button>
+            <button id="btn-overlay-toggle">Overlays: ON</button>
+            <button id="btn-audio-toggle">Audio: ON</button>
+          </div>
+
+          <div class="ctrl-group">
+            <input id="inp-seed" type="number" value="20261206" min="1" aria-label="Track Seed">
+            <select id="sel-stratum" aria-label="Difficulty Stratum">
+              <option value="dual-feasible">Dual-Feasible</option>
+              <option value="calm">Calm</option>
+              <option value="standard">Standard</option>
+              <option value="adversarial">Adversarial</option>
+            </select>
+            <select id="sel-theme" aria-label="Track Theme">
+              <option value="magrail-sector9">Mag-Rail Sector 9</option>
+              <option value="copper-viaduct">Copper Viaduct</option>
+              <option value="frost-conduit">Frost Conduit</option>
+              <option value="amber-yard">Amber Yard</option>
+            </select>
+            <button id="btn-apply-seed">Load Seed</button>
+          </div>
+
+          <div class="ctrl-group touch-pad">
+            <button data-act="lane-left">Left (A)</button>
+            <button data-act="jump">Jump (W / Space)</button>
+            <button data-act="roll">Roll (S)</button>
+            <button data-act="lane-right">Right (D)</button>
+          </div>
+        </div>
+      </section>
+
+      <aside id="inspector-pane">
+        <div class="tab-header">
+          <button class="tab-btn active" data-tab="tab-compare">Route Compare</button>
+          <button class="tab-btn" data-tab="tab-vision">Pixel Vision</button>
+          <button class="tab-btn" data-tab="tab-review">Collision Review</button>
+          <button class="tab-btn" data-tab="tab-checkpoint">Checkpoint / Replay</button>
+        </div>
+
+        <div id="tab-compare" class="tab-panel active">
+          <h3>Collect vs Zero-Coin Avoidance</h3>
+          <p class="muted">Evaluates collector and zero-coin avoidance side-by-side on the active seed.</p>
+          <div class="panel-actions">
+            <button id="btn-run-compare" class="primary">Compare Current Seed (6 Chunks)</button>
+          </div>
+          <div id="compare-output" class="data-box">Run comparison to inspect coin delta, safety slack, and divergence ticks.</div>
+        </div>
+
+        <div id="tab-vision" class="tab-panel">
+          <h3>Rendered Pixel-Sensor Stream (84x64)</h3>
+          <p class="muted">Live depth-and-albedo frustum consumed by the Pixel-Vision controller.</p>
+          <div class="vision-grid">
+            <canvas id="pixel-preview" width="252" height="192"></canvas>
+            <div id="vision-metrics" class="data-box">Switch to Pixel-Vision or click Refresh Snapshot.</div>
+          </div>
+          <div class="panel-actions">
+            <button id="btn-refresh-pixel">Refresh Snapshot</button>
+          </div>
+        </div>
+
+        <div id="tab-review" class="tab-panel">
+          <h3>Pre-Crash &amp; Near-Miss Buffer</h3>
+          <div class="panel-actions">
+            <button id="btn-load-review" class="primary">Fetch 180-Tick Buffer</button>
+          </div>
+          <label class="slider-label">
+            Frame Scrub: <span id="review-frame-label">-</span>
+            <input id="review-slider" type="range" min="0" max="0" value="0">
+          </label>
+          <div id="review-output" class="data-box">No review frames loaded yet.</div>
+        </div>
+
+        <div id="tab-checkpoint" class="tab-panel">
+          <h3>Atomic Checkpoint &amp; Replay</h3>
+          <p class="muted">Save or restore deterministic world state at the exact next simulation tick.</p>
+          <div class="panel-actions vertical">
+            <button id="btn-export-cp" class="primary">Download Verified Checkpoint (.json)</button>
+            <label class="file-btn">
+              Resume From Checkpoint File
+              <input id="inp-import-cp" type="file" accept=".json">
+            </label>
+            <button id="btn-export-replay">Download Full Replay Bundle (.json)</button>
+          </div>
+          <div id="checkpoint-status" class="data-box">Ready.</div>
+        </div>
+      </aside>
+    </main>
+  </div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
