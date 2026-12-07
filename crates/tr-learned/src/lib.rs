@@ -1,8 +1,11 @@
 //! Original observation-limited learned trajectory scorer and AdamW trainer.
 
+pub mod calibration;
 pub mod features;
 pub mod network;
 pub mod trainer;
+
+pub use calibration::{compute_calibration, summarize_held_out_seeds, CalibrationReport, MultiSeedSummary};
 
 pub use features::{extract_features, FEATURE_DIM};
 pub use network::{
