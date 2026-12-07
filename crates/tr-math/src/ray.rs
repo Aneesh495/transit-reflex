@@ -77,7 +77,7 @@ impl FrustumSensor {
     /// using a deterministic 5-point target sampling stencil (center + 4 upper/side corners).
     pub fn evaluate_visibility(self, target: Aabb3, occluders: &[Aabb3]) -> OcclusionResult {
         let c = target.center();
-        if c.z < self.eye.z - 0.5 || (c.z - self.eye.z) > self.max_range {
+        if target.max.z < self.eye.z - 0.5 || (target.min.z - self.eye.z) > self.max_range {
             return OcclusionResult {
                 visible_fraction: 0.0,
                 fully_occluded: true,
@@ -85,13 +85,17 @@ impl FrustumSensor {
             };
         }
 
-        // Five deterministic sample points spanning the target silhouette.
+        // Five deterministic sample points spanning the target silhouette ahead/alongside eye.
+        let face_z = (target.min.z + 0.05)
+            .max(self.eye.z + 0.1)
+            .min(target.max.z - 0.01);
+        let center_z = c.z.max(self.eye.z + 0.1).min(target.max.z);
         let samples = [
-            c,
-            Vec3::new(target.min.x + 0.12, target.max.y - 0.12, target.min.z + 0.05),
-            Vec3::new(target.max.x - 0.12, target.max.y - 0.12, target.min.z + 0.05),
-            Vec3::new(target.min.x + 0.12, target.min.y + 0.15, target.min.z + 0.05),
-            Vec3::new(target.max.x - 0.12, target.min.y + 0.15, target.min.z + 0.05),
+            Vec3::new(c.x, c.y, center_z),
+            Vec3::new(target.min.x + 0.12, target.max.y - 0.12, face_z),
+            Vec3::new(target.max.x - 0.12, target.max.y - 0.12, face_z),
+            Vec3::new(target.min.x + 0.12, target.min.y + 0.15, face_z),
+            Vec3::new(target.max.x - 0.12, target.min.y + 0.15, face_z),
         ];
 
         let mut unoccluded = 0usize;
