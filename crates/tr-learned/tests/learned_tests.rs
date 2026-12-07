@@ -1,6 +1,6 @@
 use tr_learned::{
-    collect_expert_dataset, compute_calibration, extract_features, summarize_held_out_seeds,
-    train_and_evaluate,
+    collect_expert_dataset, compute_calibration, extract_features, run_dagger_refinement,
+    run_feature_ablation_suite, summarize_held_out_seeds, train_and_evaluate,
 };
 use tr_math::{Aabb3, Vec3};
 use tr_obs::{LatencyBuffer, StructuredObs};
@@ -60,4 +60,11 @@ fn adamw_training_logs_real_loss_reduction_and_evaluates_three_held_out_seeds() 
     assert!(cal.expected_calibration_error >= 0.0 && cal.expected_calibration_error <= 1.0);
     let summary = summarize_held_out_seeds(&report.held_out_results);
     assert_eq!(summary.num_seeds, 3);
+
+    let mut net = report.artifact.weights.clone();
+    let (l0, l1, count) = run_dagger_refinement(&mut net, 505, 2, 4, &cfg);
+    assert!(count > 50 && l1.is_finite() && l0.is_finite());
+
+    let ab = run_feature_ablation_suite(11, 22, 4, &cfg);
+    assert_eq!(ab.len(), 4);
 }
