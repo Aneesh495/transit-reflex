@@ -323,12 +323,14 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "tr-adapter",
  "tr-gen",
  "tr-learned",
  "tr-math",
  "tr-obs",
  "tr-planner",
  "tr-replay",
+ "tr-safety",
  "tr-world",
 ]
 
