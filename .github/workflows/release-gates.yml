@@ -1,0 +1,43 @@
+name: Rust workspace and release wiring
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - name: Check the parallel release wiring
+        run: |
+          cat > "$RUNNER_TEMP/fixture-cli" <<'SH'
+          #!/bin/sh
+          set -eu
+          case "$1" in
+            acceptance)
+              sleep 1
+              mkdir -p "$3"
+              printf 'finished\n' > "$3/manifest.json"
+              ;;
+            verify)
+              test -s "$3/manifest.json" || {
+                echo "verify started before acceptance produced a manifest" >&2
+                exit 24
+              }
+              ;;
+            *) exit 99 ;;
+          esac
+          SH
+          chmod +x "$RUNNER_TEMP/fixture-cli"
+          make -j8 release CARGO=true BIN="$RUNNER_TEMP/fixture-cli" \
+            RUN_DIR="$RUNNER_TEMP/fixture-runs"
+      - name: Set up Rust 1.88
+        run: rustup toolchain install 1.88.0 --profile minimal
+      - name: Test the locked Rust workspace
+        run: cargo +1.88.0 test --workspace --locked
