@@ -47,7 +47,7 @@ jobs:
         run: |
           npm ci
           npm run build
-          node --experimental-vm-modules --test test/*.test.mjs
+          node --experimental-vm-modules --test src/*.test.mjs
       - name: Set up Rust 1.88
         run: rustup toolchain install 1.88.0 --profile minimal
       - name: Test the locked Rust workspace
