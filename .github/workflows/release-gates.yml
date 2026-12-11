@@ -37,6 +37,17 @@ jobs:
           chmod +x "$RUNNER_TEMP/fixture-cli"
           make -j8 release CARGO=true BIN="$RUNNER_TEMP/fixture-cli" \
             RUN_DIR="$RUNNER_TEMP/fixture-runs"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Build and test the browser client
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+          node --experimental-vm-modules --test src/*.test.mjs
       - name: Set up Rust 1.88
         run: rustup toolchain install 1.88.0 --profile minimal
       - name: Test the locked Rust workspace
