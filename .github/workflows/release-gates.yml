@@ -14,6 +14,11 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
+      - name: Install Graphviz for release diagrams
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y graphviz
+          dot -V
       - name: Check the parallel release wiring
         run: |
           cat > "$RUNNER_TEMP/fixture-cli" <<'SH'
