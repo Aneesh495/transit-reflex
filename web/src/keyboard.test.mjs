@@ -9,6 +9,7 @@ async function startGame() {
   class Element extends EventTarget {}
   class Input extends Element {}
   class Select extends Element {}
+  class Button extends Element {}
   class Sound {
     ensureStarted() {}
   }
@@ -16,7 +17,7 @@ async function startGame() {
     connect() {}
     sendCommand(cmd) { commands.push(cmd.type); }
   }
-  const agentButton = new Element();
+  const agentButton = new Button();
   const window = new Element();
   const context = createContext({
     document: {
@@ -25,6 +26,7 @@ async function startGame() {
     },
     HTMLInputElement: Input,
     HTMLSelectElement: Select,
+    HTMLButtonElement: Button,
     performance: { now: () => 0 },
     requestAnimationFrame: () => {},
     window,
@@ -57,7 +59,9 @@ async function startGame() {
     agentButton,
     press(key, extra = {}) {
       const event = new Event("keydown", { cancelable: true });
-      Object.assign(event, { key, ...extra });
+      const { target, ...options } = extra;
+      Object.assign(event, { key, ...options });
+      if (target) Object.defineProperty(event, "target", { value: target });
       window.dispatchEvent(event);
       return event.defaultPrevented;
     },
@@ -78,4 +82,14 @@ test("the new shortcut and the on-screen button both toggle the agent", async ()
   assert.equal(game.press("g"), true);
   game.agentButton.dispatchEvent(new Event("click"));
   assert.deepEqual(game.commands, ["toggle_agent", "toggle_agent"]);
+});
+
+test("Space activates the focused button rather than sending a game jump", async () => {
+  const game = await startGame();
+  assert.equal(game.press(" ", { code: "Space", target: game.agentButton }), false);
+  assert.deepEqual(game.commands, []);
+  game.agentButton.dispatchEvent(new Event("click"));
+  assert.deepEqual(game.commands, ["toggle_agent"]);
+  assert.equal(game.press(" ", { code: "Space" }), true);
+  assert.deepEqual(game.commands, ["toggle_agent", "input"]);
 });

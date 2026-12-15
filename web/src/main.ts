@@ -84,7 +84,8 @@ function boot(): void {
 
   // Keyboard controls
   window.addEventListener("keydown", (ev) => {
-    if (ev.target instanceof HTMLInputElement || ev.target instanceof HTMLSelectElement) {
+    if (ev.target instanceof HTMLInputElement || ev.target instanceof HTMLSelectElement ||
+        (ev.code === "Space" && ev.target instanceof HTMLButtonElement)) {
       return;
     }
     const k = ev.key.toLowerCase();

@@ -28,6 +28,10 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: cd web && npm ci && npm run build && node --experimental-vm-modules --test src/*.test.mjs
 
+      - name: Exercise keyboard controls in Chrome
+        working-directory: web
+        run: CHROME_BIN="$(command -v google-chrome)" node --test src/keyboard.browser.mjs
+
   diagrams-check:
     name: Graphviz Diagrams & Em-Dash Hygiene
     runs-on: ubuntu-latest
