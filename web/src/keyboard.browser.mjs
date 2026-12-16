@@ -47,6 +47,13 @@ test("Space activates the focused Pause button and still jumps on the playfield"
   });
   await page.goto(origin + "/");
   await connection;
+  const modifiedRestartAllowed = await page.evaluate(() => {
+    const event = new KeyboardEvent("keydown", {
+      key: "r", code: "KeyR", ctrlKey: true, cancelable: true,
+    });
+    return window.dispatchEvent(event);
+  });
+  assert.equal(modifiedRestartAllowed, true, "Ctrl+R must remain a browser shortcut");
   const pause = page.getByRole("button", { name: "Pause (P)", exact: true });
   await pause.focus();
   const pauseRequest = page.waitForRequest(req => req.url() === origin + "/api/command" &&

@@ -93,3 +93,15 @@ test("Space activates the focused button rather than sending a game jump", async
   assert.equal(game.press(" ", { code: "Space" }), true);
   assert.deepEqual(game.commands, ["toggle_agent", "input"]);
 });
+
+test("modified shortcuts leave browser and system commands available", async () => {
+  const game = await startGame();
+  for (const modifier of ["ctrlKey", "metaKey", "altKey"]) {
+    for (const key of ["r", "p", "c", "ArrowLeft", "g"]) {
+      assert.equal(game.press(key, { [modifier]: true }), false, `${modifier}+${key}`);
+    }
+  }
+  assert.deepEqual(game.commands, []);
+  assert.equal(game.press("r"), true);
+  assert.deepEqual(game.commands, ["restart"]);
+});
