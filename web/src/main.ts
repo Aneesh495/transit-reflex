@@ -84,6 +84,7 @@ function boot(): void {
 
   // Keyboard controls
   window.addEventListener("keydown", (ev) => {
+    if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
     if (ev.target instanceof HTMLInputElement || ev.target instanceof HTMLSelectElement ||
         (ev.code === "Space" && ev.target instanceof HTMLButtonElement)) {
       return;
@@ -108,7 +109,7 @@ function boot(): void {
     } else if (k === "r") {
       ev.preventDefault();
       void client.sendCommand({ type: "restart" });
-    } else if (k === "g" && !ev.repeat && !ev.altKey && !ev.ctrlKey && !ev.metaKey) {
+    } else if (k === "g" && !ev.repeat) {
       ev.preventDefault();
       void client.sendCommand({ type: "toggle_agent", enabled: null });
     } else if (k === "c") {
