@@ -39,6 +39,11 @@ Then open `http://127.0.0.1:8787` in a WebGL2 browser.
 ./target/release/transit-reflex diagnostics-bundle --seed 20261206 --out runs/diagnostics
 ```
 
+To capture the original corridor, run
+`./target/release/transit-reflex capture --ticks 180 --out runs/new-capture`.
+Use a new output directory for each capture if the old directory still contains
+`frames_ppm`. This prevents frames from different runs ending up in one clip.
+
 ## Documentation & Results
 
 - [Build & Acceptance Status](STATUS.md)

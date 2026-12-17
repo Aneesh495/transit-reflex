@@ -34,7 +34,15 @@ pub fn capture_corridor_clip(
     };
 
     let frames_dir = out_dir.join("frames_ppm");
-    fs::create_dir_all(&frames_dir).map_err(|e| e.to_string())?;
+    fs::create_dir_all(out_dir).map_err(|e| e.to_string())?;
+    fs::create_dir(&frames_dir).map_err(|e| {
+        if e.kind() == std::io::ErrorKind::AlreadyExists {
+            format!("frame directory already exists at {}; choose a new --out directory",
+                frames_dir.display())
+        } else {
+            format!("cannot create frame directory {}: {e}", frames_dir.display())
+        }
+    })?;
 
     let w = 672usize;
     let h = 256usize;
