@@ -74,6 +74,16 @@ fn get_arg(args: &[String], flag: &str) -> Option<String> {
         .map(|w| w[1].clone())
 }
 
+// A zero workload silently became a nonzero one: bench and acceptance ran one
+// chunk per stratum, soak ran one tick per worker, check-safe ran 100 samples
+// per edge, and suite and bench-matrix ran one seed. Reject zero instead.
+fn require_positive<T: PartialOrd + From<u8> + std::fmt::Display>(flag: &str, value: T) -> Result<T, String> {
+    if value < T::from(1) {
+        return Err(format!("{flag} must be at least 1, got {value}"));
+    }
+    Ok(value)
+}
+
 fn parse_num<T: std::str::FromStr>(args: &[String], flag: &str, default: T) -> Result<T, String> {
     let Some(index) = args.iter().position(|a| a == flag) else {
         return Ok(default);
@@ -147,14 +157,14 @@ fn cmd_server(args: &[String], live_agent: bool) -> Result<(), String> {
 }
 
 fn cmd_bench(args: &[String]) -> Result<(), String> {
-    let chunks = parse_num(args, "--chunks", 10_000)?;
+    let chunks = require_positive("--chunks", parse_num(args, "--chunks", 10_000)?)?;
     let seed_base = parse_num(args, "--seed-base", 100_000)?;
     let out = PathBuf::from(get_arg(args, "--out").unwrap_or_else(|| "runs/bench".into()));
     bench::run_bench(chunks, seed_base, &out).map(|_| ())
 }
 
 fn cmd_soak(args: &[String]) -> Result<(), String> {
-    let ticks = parse_num(args, "--ticks", 10_000_000)?;
+    let ticks = require_positive("--ticks", parse_num(args, "--ticks", 10_000_000)?)?;
     let rt_secs = parse_num(args, "--realtime-secs", 30)?;
     let seed_base = parse_num(args, "--seed-base", 500_000)?;
     let out = PathBuf::from(get_arg(args, "--out").unwrap_or_else(|| "runs/soak".into()));
@@ -162,7 +172,7 @@ fn cmd_soak(args: &[String]) -> Result<(), String> {
 }
 
 fn cmd_check_safe(args: &[String]) -> Result<(), String> {
-    let samples = parse_num(args, "--samples", 50_000)?;
+    let samples = require_positive("--samples", parse_num(args, "--samples", 50_000)?)?;
     let out = PathBuf::from(get_arg(args, "--out").unwrap_or_else(|| "runs/safety".into()));
     fs::create_dir_all(&out).map_err(|e| e.to_string())?;
     let per_edge = (samples / 5).max(100);
@@ -233,8 +243,8 @@ fn cmd_train(args: &[String]) -> Result<(), String> {
 
 fn cmd_acceptance(args: &[String]) -> Result<(), String> {
     let out = PathBuf::from(get_arg(args, "--out").unwrap_or_else(|| "runs/acceptance".into()));
-    let chunks = parse_num(args, "--chunks", 10_000)?;
-    let ticks = parse_num(args, "--ticks", 10_000_000)?;
+    let chunks = require_positive("--chunks", parse_num(args, "--chunks", 10_000)?)?;
+    let ticks = require_positive("--ticks", parse_num(args, "--ticks", 10_000_000)?)?;
     let rt_secs = parse_num(args, "--realtime-secs", 30)?;
     acceptance::run_acceptance(&out, chunks, ticks, rt_secs)
 }
@@ -249,8 +259,8 @@ fn cmd_verify(args: &[String]) -> Result<(), String> {
 
 fn cmd_suite(args: &[String]) -> Result<(), String> {
     let seed_base = parse_num(args, "--seed-base", 1000)?;
-    let seeds = parse_num(args, "--seeds", 5)?;
-    let chunks = parse_num(args, "--chunks", 6)?;
+    let seeds = require_positive("--seeds", parse_num(args, "--seeds", 5)?)?;
+    let chunks = require_positive("--chunks", parse_num(args, "--chunks", 6)?)?;
     let out_dir = PathBuf::from(get_arg(args, "--out").unwrap_or_else(|| "runs/suite".into()));
     let rep = suite_runner::run_comparative_suite(seed_base, seeds, chunks, &out_dir)?;
     println!(
@@ -263,8 +273,8 @@ fn cmd_suite(args: &[String]) -> Result<(), String> {
 
 fn cmd_bench_matrix(args: &[String]) -> Result<(), String> {
     let seed_base = parse_num(args, "--seed-base", 2000)?;
-    let seeds = parse_num(args, "--seeds", 3)?;
-    let chunks = parse_num(args, "--chunks", 4)?;
+    let seeds = require_positive("--seeds", parse_num(args, "--seeds", 3)?)?;
+    let chunks = require_positive("--chunks", parse_num(args, "--chunks", 4)?)?;
     let out_dir = PathBuf::from(get_arg(args, "--out").unwrap_or_else(|| "runs/bench_matrix".into()));
     let rep = bench_matrix::run_comparative_bench_matrix(seed_base, seeds, chunks, &out_dir)?;
     println!(
