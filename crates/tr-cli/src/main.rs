@@ -74,6 +74,18 @@ fn get_arg(args: &[String], flag: &str) -> Option<String> {
         .map(|w| w[1].clone())
 }
 
+fn parse_num<T: std::str::FromStr>(args: &[String], flag: &str, default: T) -> Result<T, String> {
+    let Some(index) = args.iter().position(|a| a == flag) else {
+        return Ok(default);
+    };
+    match args.get(index + 1) {
+        Some(value) if !value.starts_with("--") => value
+            .parse::<T>()
+            .map_err(|_| format!("invalid value for {flag}: {value}")),
+        _ => Err(format!("{flag} requires a value")),
+    }
+}
+
 fn has_flag(args: &[String], flag: &str) -> bool {
     args.iter().any(|a| a == flag)
 }
@@ -106,16 +118,16 @@ fn cmd_doctor() -> Result<(), String> {
 }
 
 fn cmd_demo(args: &[String]) -> Result<(), String> {
-    let seed = get_arg(args, "--seed").and_then(|s| s.parse().ok()).unwrap_or(20261206);
-    let chunks = get_arg(args, "--chunks").and_then(|s| s.parse().ok()).unwrap_or(12);
+    let seed = parse_num(args, "--seed", 20261206)?;
+    let chunks = parse_num(args, "--chunks", 12)?;
     let out = PathBuf::from(get_arg(args, "--out").unwrap_or_else(|| "runs/demo".into()));
     demo::run_demo(seed, chunks, &out)
 }
 
 fn cmd_server(args: &[String], live_agent: bool) -> Result<(), String> {
     let host = get_arg(args, "--host").unwrap_or_else(|| "127.0.0.1".into());
-    let port = get_arg(args, "--port").and_then(|s| s.parse().ok()).unwrap_or(8787);
-    let seed = get_arg(args, "--seed").and_then(|s| s.parse().ok()).unwrap_or(20261206);
+    let port = parse_num(args, "--port", 8787)?;
+    let seed = parse_num(args, "--seed", 20261206)?;
     let policy_str = get_arg(args, "--policy").unwrap_or_else(|| "survive-collect".into());
     let policy_mode = PolicyMode::from_str_name(&policy_str)
         .filter(|m| m.is_scoring_eligible())
@@ -135,22 +147,22 @@ fn cmd_server(args: &[String], live_agent: bool) -> Result<(), String> {
 }
 
 fn cmd_bench(args: &[String]) -> Result<(), String> {
-    let chunks = get_arg(args, "--chunks").and_then(|s| s.parse().ok()).unwrap_or(10_000);
-    let seed_base = get_arg(args, "--seed-base").and_then(|s| s.parse().ok()).unwrap_or(100_000);
+    let chunks = parse_num(args, "--chunks", 10_000)?;
+    let seed_base = parse_num(args, "--seed-base", 100_000)?;
     let out = PathBuf::from(get_arg(args, "--out").unwrap_or_else(|| "runs/bench".into()));
     bench::run_bench(chunks, seed_base, &out).map(|_| ())
 }
 
 fn cmd_soak(args: &[String]) -> Result<(), String> {
-    let ticks = get_arg(args, "--ticks").and_then(|s| s.parse().ok()).unwrap_or(10_000_000);
-    let rt_secs = get_arg(args, "--realtime-secs").and_then(|s| s.parse().ok()).unwrap_or(30);
-    let seed_base = get_arg(args, "--seed-base").and_then(|s| s.parse().ok()).unwrap_or(500_000);
+    let ticks = parse_num(args, "--ticks", 10_000_000)?;
+    let rt_secs = parse_num(args, "--realtime-secs", 30)?;
+    let seed_base = parse_num(args, "--seed-base", 500_000)?;
     let out = PathBuf::from(get_arg(args, "--out").unwrap_or_else(|| "runs/soak".into()));
     soak::run_soak(ticks, rt_secs, seed_base, &out).map(|_| ())
 }
 
 fn cmd_check_safe(args: &[String]) -> Result<(), String> {
-    let samples = get_arg(args, "--samples").and_then(|s| s.parse().ok()).unwrap_or(50_000);
+    let samples = parse_num(args, "--samples", 50_000)?;
     let out = PathBuf::from(get_arg(args, "--out").unwrap_or_else(|| "runs/safety".into()));
     fs::create_dir_all(&out).map_err(|e| e.to_string())?;
     let per_edge = (samples / 5).max(100);
@@ -221,9 +233,9 @@ fn cmd_train(args: &[String]) -> Result<(), String> {
 
 fn cmd_acceptance(args: &[String]) -> Result<(), String> {
     let out = PathBuf::from(get_arg(args, "--out").unwrap_or_else(|| "runs/acceptance".into()));
-    let chunks = get_arg(args, "--chunks").and_then(|s| s.parse().ok()).unwrap_or(10_000);
-    let ticks = get_arg(args, "--ticks").and_then(|s| s.parse().ok()).unwrap_or(10_000_000);
-    let rt_secs = get_arg(args, "--realtime-secs").and_then(|s| s.parse().ok()).unwrap_or(30);
+    let chunks = parse_num(args, "--chunks", 10_000)?;
+    let ticks = parse_num(args, "--ticks", 10_000_000)?;
+    let rt_secs = parse_num(args, "--realtime-secs", 30)?;
     acceptance::run_acceptance(&out, chunks, ticks, rt_secs)
 }
 
@@ -236,9 +248,9 @@ fn cmd_verify(args: &[String]) -> Result<(), String> {
 }
 
 fn cmd_suite(args: &[String]) -> Result<(), String> {
-    let seed_base = get_arg(args, "--seed-base").and_then(|s| s.parse().ok()).unwrap_or(1000);
-    let seeds = get_arg(args, "--seeds").and_then(|s| s.parse().ok()).unwrap_or(5);
-    let chunks = get_arg(args, "--chunks").and_then(|s| s.parse().ok()).unwrap_or(6);
+    let seed_base = parse_num(args, "--seed-base", 1000)?;
+    let seeds = parse_num(args, "--seeds", 5)?;
+    let chunks = parse_num(args, "--chunks", 6)?;
     let out_dir = PathBuf::from(get_arg(args, "--out").unwrap_or_else(|| "runs/suite".into()));
     let rep = suite_runner::run_comparative_suite(seed_base, seeds, chunks, &out_dir)?;
     println!(
@@ -250,9 +262,9 @@ fn cmd_suite(args: &[String]) -> Result<(), String> {
 }
 
 fn cmd_bench_matrix(args: &[String]) -> Result<(), String> {
-    let seed_base = get_arg(args, "--seed-base").and_then(|s| s.parse().ok()).unwrap_or(2000);
-    let seeds = get_arg(args, "--seeds").and_then(|s| s.parse().ok()).unwrap_or(3);
-    let chunks = get_arg(args, "--chunks").and_then(|s| s.parse().ok()).unwrap_or(4);
+    let seed_base = parse_num(args, "--seed-base", 2000)?;
+    let seeds = parse_num(args, "--seeds", 3)?;
+    let chunks = parse_num(args, "--chunks", 4)?;
     let out_dir = PathBuf::from(get_arg(args, "--out").unwrap_or_else(|| "runs/bench_matrix".into()));
     let rep = bench_matrix::run_comparative_bench_matrix(seed_base, seeds, chunks, &out_dir)?;
     println!(
@@ -278,7 +290,7 @@ fn cmd_audit_forensics(args: &[String]) -> Result<(), String> {
 }
 
 fn cmd_diagnostics_bundle(args: &[String]) -> Result<(), String> {
-    let seed = get_arg(args, "--seed").and_then(|s| s.parse().ok()).unwrap_or(20261206);
+    let seed = parse_num(args, "--seed", 20261206)?;
     let out_dir = PathBuf::from(get_arg(args, "--out").unwrap_or_else(|| "runs/diagnostics".into()));
     let rep = telemetry_report::generate_workspace_diagnostics(seed, &out_dir)?;
     println!(
@@ -298,8 +310,8 @@ fn cmd_export_tables(args: &[String]) -> Result<(), String> {
 }
 
 fn cmd_capture(args: &[String]) -> Result<(), String> {
-    let seed = get_arg(args, "--seed").and_then(|s| s.parse().ok()).unwrap_or(20261206);
-    let ticks = get_arg(args, "--ticks").and_then(|s| s.parse().ok()).unwrap_or(180);
+    let seed = parse_num(args, "--seed", 20261206)?;
+    let ticks = parse_num(args, "--ticks", 180)?;
     let out_dir = PathBuf::from(get_arg(args, "--out").unwrap_or_else(|| "runs/capture".into()));
     let mp4 = get_arg(args, "--mp4").map(PathBuf::from);
     let policy = match get_arg(args, "--policy").as_deref() {
