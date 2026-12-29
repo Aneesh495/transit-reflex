@@ -1,0 +1,77 @@
+name: Transit Reflex local arena
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: browser-pages-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f
+        with:
+          node-version: "24"
+      - name: Resolve candidate lock (must be committed before deploy)
+        if: github.event_name == 'pull_request'
+        run: test -f web/local-arena/Cargo.lock || cargo generate-lockfile --manifest-path web/local-arena/Cargo.toml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: browser-cargo-lock
+          path: web/local-arena/Cargo.lock
+          if-no-files-found: error
+      - run: cargo test --locked --manifest-path web/local-arena/Cargo.toml
+      - run: cargo install wasm-bindgen-cli --version 0.2.105 --locked
+      - run: sh web/local-arena/build.sh
+      - run: npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - run: node web/local-arena/browser-test.cjs
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/local-arena/site
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
+  production-browser:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: deploy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f
+        with:
+          node-version: "24"
+      - run: cargo install wasm-bindgen-cli --version 0.2.105 --locked
+      - run: sh web/local-arena/build.sh
+      - run: npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - run: node web/local-arena/browser-test.cjs --production
